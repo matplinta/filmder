@@ -50,7 +50,13 @@ export default {
 
   'count.titles': '{n} tytuł|{n} tytuły|{n} tytułów',
   'facts.seasons': '{n} sezon|{n} sezony|{n} sezonów',
-  'facts.rating': 'Ocena {n} na 10',
+
+  // Oceny tytułu (karta w Przeglądaj i karta szczegółów): nazwa listy i to, co czyta czytnik
+  // ekranu (format.js RATING_LABELS).
+  'ratings.list': 'Oceny',
+  'ratings.imdb': 'Ocena IMDb {n} na 10',
+  'ratings.rt': 'Rotten Tomatoes {n} procent',
+  'ratings.tmdb': 'Ocena TMDB {n} na 10',
 
   'toast.watched': 'Oznaczono jako obejrzany: „{title}”',
   'toast.removed': 'Usunięto „{title}”',

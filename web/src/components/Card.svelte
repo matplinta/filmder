@@ -1,5 +1,6 @@
 <!--
-  One title on the Browse screen: poster, title and year, facts, genres, tags, a description (the
+  One title on the Browse screen: poster, title and year, facts with every rating the title has
+  (a source's mark and the score each, RatingIcon), genres, tags, a description (the
   TMDB overview, or the owner's one-liner when there is none) and the buttons Watched, Info and
   More. Fills the height it is given. The owner's note is in the detail sheet, not here.
 
@@ -20,8 +21,9 @@
 <script>
   import Poster from './Poster.svelte';
   import Icon from './Icon.svelte';
+  import RatingIcon from './RatingIcon.svelte';
   import { app, t } from '../lib/state.svelte.js';
-  import { cardSummary, cardSummaryLang, factsLine, cardRating, formatRating, titleLang } from '../lib/format.js';
+  import { cardSummary, cardSummaryLang, factsLine, ratingsRow, RATING_LABELS, titleLang } from '../lib/format.js';
   import { genreName } from '../lib/genres.js';
   import { splitTags } from '../lib/browse-nav.js';
 
@@ -33,11 +35,8 @@
   const titleId = $props.id();
   const year = $derived(Number.isInteger(item.year) ? item.year : null);
   const facts = $derived(factsLine(item, t));
-  // The IMDb rating when there is one, otherwise TMDB's score, as shown ("8,4" in Polish).
-  const rating = $derived.by(() => {
-    const value = cardRating(item);
-    return value === null ? null : formatRating(value, app.lang);
-  });
+  // Every rating the title has (IMDb, Rotten Tomatoes, TMDB), as shown ("8,4" in Polish).
+  const ratings = $derived(ratingsRow(item, app.lang));
   const genres = $derived(item.genres.map((id) => genreName(id, app.lang)).filter(Boolean));
   const tags = $derived(splitTags(item.tags, MAX_TAGS));
   const summary = $derived(cardSummary(item, app.lang));
@@ -61,18 +60,31 @@
         {item.title}{#if year}{' '}<span class="year">{year}</span>{/if}
       </h2>
 
-      {#if facts.length || rating}
-        <p class="facts">
-          {#each facts as part, i (i)}
-            {#if i > 0}<span class="sep" aria-hidden="true">·</span>{/if}
-            <span>{part}</span>
-          {/each}
-          {#if rating}
-            {#if facts.length}<span class="sep" aria-hidden="true">·</span>{/if}
-            <!-- Read as "Rating 8.4 out of 10", not a bare number. -->
-            <span class="rating"><span class="star" aria-hidden="true">★</span><span aria-hidden="true">{rating}</span><span class="sr-only">{t('facts.rating', { n: rating })}</span></span>
+      <!-- The facts, then the ratings on the same line: each is the source's mark and the score,
+           read as "IMDb rating 8.4 out of 10". When the line cannot hold both, the ratings move
+           to the next line together. -->
+      {#if facts.length || ratings.length}
+        <div class="meta">
+          {#if facts.length}
+            <p class="facts">
+              {#each facts as part, i (i)}
+                {#if i > 0}<span class="sep" aria-hidden="true">·</span>{/if}
+                <span>{part}</span>
+              {/each}
+            </p>
           {/if}
-        </p>
+          {#if ratings.length}
+            <ul class="ratings" role="list" aria-label={t('ratings.list')}>
+              {#each ratings as row (row.source)}
+                <li class="rating">
+                  <RatingIcon source={row.source} />
+                  <span class="score" aria-hidden="true">{row.text}</span>
+                  <span class="sr-only">{t(RATING_LABELS[row.source], { n: row.value })}</span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </div>
       {/if}
 
       {#if genres.length}
@@ -229,25 +241,52 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .facts {
+  /* The facts and the ratings: one line when both fit (the rating marks are 1em, inside the line
+     height). Otherwise the ratings go to the next line as one unit; only a group wider than a
+     whole line (very large text) wraps between ratings, never inside one. The facts are never
+     cut to make room. */
+  .meta {
     display: flex;
-    align-items: baseline;
-    gap: 0 var(--space-2);
-    overflow: hidden;
-    color: var(--c-text-muted);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-3);
     font-size: var(--text-sm);
     line-height: var(--leading-snug);
+  }
+  .facts {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--c-text-muted);
     white-space: nowrap;
   }
   .sep {
     color: var(--c-text-faint);
   }
-  .rating {
-    font-variant-numeric: tabular-nums;
+  .ratings {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-3);
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .star {
-    margin-right: 0.25em;
-    color: var(--c-star);
+  .rating {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    white-space: nowrap;
+  }
+  .score {
+    color: var(--c-text);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
   }
 
   .genres {

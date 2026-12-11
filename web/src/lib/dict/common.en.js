@@ -50,7 +50,13 @@ export default {
 
   'count.titles': '{n} title|{n} titles',
   'facts.seasons': '{n} season|{n} seasons',
-  'facts.rating': 'Rating {n} out of 10',
+
+  // A title's ratings (Browse card and detail sheet): the list's name and what a screen reader
+  // says for each (format.js RATING_LABELS).
+  'ratings.list': 'Ratings',
+  'ratings.imdb': 'IMDb rating {n} out of 10',
+  'ratings.rt': 'Rotten Tomatoes {n} percent',
+  'ratings.tmdb': 'TMDB rating {n} out of 10',
 
   'toast.watched': 'Marked “{title}” as watched',
   'toast.removed': 'Deleted “{title}”',

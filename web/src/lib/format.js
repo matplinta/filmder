@@ -80,8 +80,8 @@ export function cardSummary(item, lang) {
 
 /**
  * The facts under a title, only those that exist: type, and runtime (films) or seasons (series).
- * e.g. ['Film', '2h 31m'] — join them with " · ". The ratings are drawn apart from these:
- * cardRating() on the card, ratingsRow() in the detail sheet.
+ * e.g. ['Film', '2h 31m'] — join them with " · ". The ratings are drawn apart from these
+ * (ratingsRow()).
  * @param {Partial<Item>} item
  * @param {(key: string, params?: object) => string} t
  * @returns {string[]}
@@ -116,18 +116,19 @@ export function formatRating(value, lang) {
 }
 
 /**
- * The one rating the Browse card's star shows: the IMDb rating when the title has one, otherwise
- * TMDB's score; null when there is neither.
- * @param {Partial<Item>} item
- * @returns {number|null}
+ * Per rating source, the dictionary key of what a screen reader says for it ("IMDb rating {n} out
+ * of 10"), with ratingsRow()'s `value` as {n}. Shared by the Browse card and the detail sheet.
  */
-export function cardRating(item) {
-  return outOfTen(item.imdbRating) ?? outOfTen(item.rating);
-}
+export const RATING_LABELS = Object.freeze({
+  imdb: 'ratings.imdb',
+  rt: 'ratings.rt',
+  tmdb: 'ratings.tmdb',
+});
 
 /**
- * The detail sheet's labelled ratings, only those that exist, in this order: IMDb, Rotten
- * Tomatoes, TMDB. `text` is what is shown ("8.7", "83%"), `value` the number for the accessible
+ * A title's ratings, only those that exist, in this order: IMDb, Rotten Tomatoes, TMDB (the
+ * Browse card draws each as an icon and the score, the detail sheet as a name and the score).
+ * `text` is what is shown ("8.7", "83%"), `value` the number for the accessible
  * name ("8.7", "83"); both with a decimal comma in Polish.
  * @param {Partial<Item>} item
  * @param {'pl'|'en'} lang

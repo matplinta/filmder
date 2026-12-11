@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatRuntime, overviewFor, cardSummary, factsLine, formatRating, cardRating, ratingsRow, initials, personInitials, formatBuild, overviewLang, cardSummaryLang, titleLang } from '../src/lib/format.js';
+import { formatRuntime, overviewFor, cardSummary, factsLine, formatRating, ratingsRow, RATING_LABELS, initials, personInitials, formatBuild, overviewLang, cardSummaryLang, titleLang } from '../src/lib/format.js';
 import { translate } from '../src/lib/i18n.js';
 
 const tEn = (key, params) => translate('en', key, params);
@@ -69,7 +69,7 @@ test('cardSummary / cardSummaryLang: the TMDB overview, the owner premise only w
 
 test('factsLine omits missing facts and never contains "null", "NaN" or "undefined"', () => {
   const film = { title: 'Anatomy of a Fall', mediaType: 'movie', runtimeMin: 151, seasons: null, rating: 7.6, imdbRating: 7.7 };
-  // Type and runtime or seasons only: the ratings are drawn separately (cardRating, ratingsRow).
+  // Type and runtime or seasons only: the ratings are drawn separately (ratingsRow).
   assert.deepEqual(factsLine(film, tEn), ['Film', '2h 31m']);
   assert.deepEqual(factsLine(film, tPl), ['Film', '2h 31m']);
 
@@ -103,18 +103,15 @@ test('formatRating: one decimal, a decimal comma in Polish', () => {
   assert.equal(formatRating(6.66, 'en'), '6.7');
 });
 
-test('cardRating: the IMDb rating, else TMDB\'s score, else null', () => {
-  assert.equal(cardRating({ imdbRating: 8.7, rating: 8.2 }), 8.7);
-  assert.equal(cardRating({ imdbRating: null, rating: 8.2 }), 8.2);
-  assert.equal(cardRating({ rating: 8.2 }), 8.2); // an older server: no imdbRating at all
-  assert.equal(cardRating({ imdbRating: 0, rating: 6.1 }), 6.1);
-  assert.equal(cardRating({ imdbRating: '8.7', rating: 6.1 }), 6.1);
-  assert.equal(cardRating({ imdbRating: Number.NaN, rating: 6.1 }), 6.1);
-  assert.equal(cardRating({ imdbRating: 11, rating: 6.1 }), 6.1);
-  assert.equal(cardRating({ imdbRating: 7.4 }), 7.4);
-  assert.equal(cardRating({ imdbRating: null, rating: 0 }), null);
-  assert.equal(cardRating({ imdbRating: -1, rating: null }), null);
-  assert.equal(cardRating({}), null);
+test('RATING_LABELS: the spoken sentence for every source ratingsRow gives, in both languages', () => {
+  const sources = ratingsRow({ imdbRating: 8.7, rtScore: 83, rating: 8.2 }, 'en').map((r) => r.source);
+  assert.deepEqual(Object.keys(RATING_LABELS).sort(), [...sources].sort());
+  assert.equal(tEn(RATING_LABELS.imdb, { n: '8.7' }), 'IMDb rating 8.7 out of 10');
+  assert.equal(tEn(RATING_LABELS.rt, { n: '83' }), 'Rotten Tomatoes 83 percent');
+  assert.equal(tEn(RATING_LABELS.tmdb, { n: '8.2' }), 'TMDB rating 8.2 out of 10');
+  assert.equal(tPl(RATING_LABELS.imdb, { n: '8,7' }), 'Ocena IMDb 8,7 na 10');
+  assert.equal(tPl(RATING_LABELS.rt, { n: '83' }), 'Rotten Tomatoes 83 procent');
+  assert.equal(tPl(RATING_LABELS.tmdb, { n: '8,2' }), 'Ocena TMDB 8,2 na 10');
 });
 
 test('ratingsRow: IMDb, Rotten Tomatoes, TMDB, only those that exist', () => {
