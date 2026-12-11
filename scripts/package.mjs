@@ -7,13 +7,15 @@
 //   npm run package
 //
 // Fails loudly if a dependency is a native add-on (the archive is built on Windows and runs on
-// Alpine Linux), if a file under deploy/ has Windows line endings, or if the TMDB key from .env
-// ended up in a staged file. Without a .env (or PACKAGE_ENV_FILE=<path>) that last check is
-// skipped, and it says so.
+// Alpine Linux), if a file under deploy/ has Windows line endings, or if the TMDB or OMDb key
+// from .env ended up in a staged file. Without a .env (or PACKAGE_ENV_FILE=<path>) that last check
+// is skipped, and it says so.
 import { execSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
+import { loadConfig } from '../server/config.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const BUILD_DIR = join(ROOT, 'build');
@@ -96,22 +98,31 @@ for (const forbidden of ['server/test', 'data', 'node_modules/vite', 'node_modul
   if (existsSync(join(STAGE, forbidden))) fail(`${forbidden} must not be in the archive.`);
 }
 
-// The real TMDB key (if .env has one) must not be in any staged file. It is never printed.
+// The real keys (those .env has) must not be in any staged file. They are never printed.
 // PACKAGE_ENV_FILE points at a .env elsewhere (a fresh clone or a worktree has none of its own).
+// The file is read the way the server reads its settings, so an OMDb key pasted as the example
+// address from OMDb's e-mail is checked as the key itself.
 const envFile = process.env.PACKAGE_ENV_FILE || join(ROOT, '.env');
 if (process.env.PACKAGE_ENV_FILE && !existsSync(envFile)) fail(`PACKAGE_ENV_FILE points at ${envFile}, which does not exist.`);
-const key = existsSync(envFile)
-  ? /^\s*TMDB_API_KEY\s*=\s*["']?([^"'\s#]+)/m.exec(readFileSync(envFile, 'utf8'))?.[1]
-  : undefined;
-if (key) {
-  const leaked = files.filter((f) => readFileSync(f).includes(key));
-  if (leaked.length > 0) fail(`the TMDB key from ${envFile} was found in staged files:\n  ${leaked.map(rel).join('\n  ')}`);
-  console.log(`TMDB key from ${envFile}: not in the archive.`);
+const hint = ' (set PACKAGE_ENV_FILE to the .env that holds the keys to run it).';
+if (!existsSync(envFile)) {
+  console.log(`Skipped the key check: no ${envFile}${hint}`);
 } else {
-  console.log(
-    `Skipped the TMDB key check: ${existsSync(envFile) ? `${envFile} has no TMDB_API_KEY` : `no ${envFile}`}`
-    + ' (set PACKAGE_ENV_FILE to the .env that holds the key to run it).',
-  );
+  const settings = loadConfig(parseEnv(readFileSync(envFile, 'utf8')));
+  const keys = [
+    { label: 'TMDB', name: 'TMDB_API_KEY', value: settings.tmdbApiKey },
+    { label: 'OMDb', name: 'OMDB_API_KEY', value: settings.omdbApiKey },
+  ];
+  if (keys.every((k) => !k.value)) console.log(`Skipped the key check: ${envFile} has neither TMDB_API_KEY nor OMDB_API_KEY${hint}`);
+  for (const { label, name, value } of keys) {
+    if (!value) {
+      if (keys.some((k) => k.value)) console.log(`${envFile} has no ${name}: nothing to check for it.`);
+      continue;
+    }
+    const leaked = files.filter((f) => readFileSync(f).includes(value));
+    if (leaked.length > 0) fail(`the ${label} key from ${envFile} was found in staged files:\n  ${leaked.map(rel).join('\n  ')}`);
+    console.log(`${label} key from ${envFile}: not in the archive.`);
+  }
 }
 
 step(`Creating ${ARCHIVE}`);
