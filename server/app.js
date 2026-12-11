@@ -3,12 +3,13 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
   ValidationError, MEDIA_TYPES, MAX_NOTE, MAX_PREMISE, EXPORT_APP, EXPORT_FORMAT, INT_RANGES,
-  cleanText, normalizeTags, validateItem, validateExport, isIntInRange,
+  cleanText, cleanRatings, normalizeTags, validateItem, validateExport, isIntInRange,
 } from './items.js';
 import {
   DuplicateError, listItems, getItem, findByTmdb, insertItem, updateItem, deleteItem, replaceAll,
 } from './db.js';
 import { TmdbError } from './tmdb.js';
+import { OmdbError } from './omdb.js';
 import { parseLines, rankCandidates, isConfident, MAX_QUERY_LENGTH } from './match.js';
 
 /** The TMDB-derived part of an Item; rematch replaces exactly these. */
@@ -36,6 +37,9 @@ const JSON_TYPE = /^application\/json\s*(?:;|$)/i;
 const RESOLVE_CONCURRENCY = 4;
 const RESOLVE_CANDIDATES = 5;
 const RETRY_DELAY_MS = 500;
+/** How long an add or re-match waits for OMDb's ratings before it goes on without them. */
+const RATINGS_TIMEOUT_MS = 4000;
+const NO_RATINGS = Object.freeze({ imdbRating: null, rtScore: null, ratingsAt: null });
 
 class NotFoundError extends Error {
   constructor(message = 'That title is not on the list (it may have been deleted)') {
@@ -135,15 +139,21 @@ function localDate(d) {
 
 /**
  * @param {{ db: import('node:sqlite').DatabaseSync, tmdb: ReturnType<import('./tmdb.js').createTmdb>,
+ *           omdb?: { ratings: ReturnType<import('./omdb.js').createOmdb>['ratings'] } | null,
  *           config: ReturnType<import('./config.js').loadConfig>,
- *           log?: (line: string) => void, retryDelayMs?: number, onImported?: () => void }} deps
- *   log: where TMDB failures are reported (stderr by default); messages never hold the key.
+ *           log?: (line: string) => void, retryDelayMs?: number, ratingsTimeoutMs?: number,
+ *           onImported?: () => void }} deps
+ *   omdb: the OMDb client; ratings are looked up on add and re-match only when it is given and
+ *     config.omdbApiKey is set.
+ *   log: where TMDB and OMDb failures are reported (stderr by default); messages never hold a key.
  *   retryDelayMs: the wait before a pasted line's failed search is tried again.
- *   onImported: called after an import replaced the list (to ask for the cast fill-in, see
- *     backfill.js); not awaited, and a failure in it is logged, never sent to the client.
+ *   ratingsTimeoutMs: how long an add or re-match waits for OMDb (4 s by default).
+ *   onImported: called after an import replaced the list (to ask for the background passes, see
+ *     backfill.js and ratings.js); not awaited, and a failure in it is logged, never sent to the client.
  */
 export function createApp({
-  db, tmdb, config, log = (line) => console.error(line), retryDelayMs = RETRY_DELAY_MS, onImported = () => {},
+  db, tmdb, omdb = null, config, log = (line) => console.error(line), retryDelayMs = RETRY_DELAY_MS,
+  ratingsTimeoutMs = RATINGS_TIMEOUT_MS, onImported = () => {},
 }) {
   const app = new Hono();
 
@@ -194,6 +204,40 @@ export function createApp({
     return metadata;
   }
 
+  /**
+   * The IMDb rating and Rotten Tomatoes score for a title being added or re-matched: one OMDb
+   * lookup of at most `ratingsTimeoutMs`. No IMDb id or no OMDb gives no ratings without asking.
+   * Never throws: a failure leaves the three fields null (the ratings pass picks the title up
+   * later) and logs one line, without the key or a URL. An id OMDb does not know counts as asked.
+   */
+  async function lookupRatings(imdbId, c) {
+    if (!imdbId || !omdb || !config.omdbApiKey) return { ...NO_RATINGS };
+    let timer;
+    const timeout = new Promise((resolve, reject) => {
+      timer = setTimeout(() => {
+        reject(new OmdbError('unavailable', `OMDb did not answer within ${ratingsTimeoutMs / 1000} seconds`));
+      }, ratingsTimeoutMs);
+      timer.unref?.();
+    });
+    const asked = Promise.resolve().then(() => omdb.ratings(imdbId, { timeoutMs: ratingsTimeoutMs }));
+    try {
+      const answer = await Promise.race([asked, timeout]);
+      return cleanRatings({
+        imdbId, imdbRating: answer?.imdbRating, rtScore: answer?.rtScore, ratingsAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      if (err instanceof OmdbError && err.code === 'not_found') {
+        return cleanRatings({ imdbId, imdbRating: null, rtScore: null, ratingsAt: new Date().toISOString() });
+      }
+      // Only an OmdbError's own message is safe: any other error may carry the request URL.
+      const reason = err instanceof OmdbError ? err.message : (typeof err?.name === 'string' ? err.name : 'Error');
+      log(`${c.req.method} ${c.req.path}: no ratings from OMDb for ${imdbId}: ${reason}`);
+      return { ...NO_RATINGS };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   // --- Titles ---
 
   app.get('/api/items', (c) => c.json({ items: listItems(db) }));
@@ -204,7 +248,8 @@ export function createApp({
     const user = readUserFields(body);
     assertNotListed(ref);
     const metadata = await fetchMetadata(ref);
-    const item = insertItem(db, validateItem({ ...metadata, ...user }));
+    const ratings = await lookupRatings(metadata.imdbId, c);
+    const item = insertItem(db, validateItem({ ...metadata, ...ratings, ...user }));
     return c.json({ item }, 201);
   });
 
@@ -251,7 +296,9 @@ export function createApp({
     const ref = readTmdbRef(await readBody(c));
     assertNotListed(ref, id);
     const metadata = await fetchMetadata(ref);
-    const item = updateItem(db, id, metadata);
+    // The old title's ratings never stay: replaced, or cleared when there are none to be had.
+    const ratings = await lookupRatings(metadata.imdbId, c);
+    const item = updateItem(db, id, { ...metadata, ...ratings });
     if (!item) throw new NotFoundError();
     return c.json({ item });
   });
@@ -332,9 +379,9 @@ export function createApp({
     const items = validateExport(await readBody(c)); // every row is checked before the list is touched
     const result = replaceAll(db, items);
     try {
-      onImported(); // rows from an older backup have no castInfo yet
+      onImported(); // rows from an older backup have no castInfo or ratings yet
     } catch (err) {
-      console.error('After the import, the cast fill-in could not be started:', err);
+      console.error('After the import, the background passes could not be started:', err);
     }
     return c.json(result);
   });
@@ -349,6 +396,8 @@ export function createApp({
     build: config.build ?? null, // { commit, builtAt } in a packaged app, null in development
     // The key is set; whether TMDB accepts it shows only when it is used (tmdb_key_rejected).
     tmdbConfigured: Boolean(config.tmdbApiKey),
+    // The OMDb key is set: ratings are looked up (never the key itself).
+    omdbConfigured: Boolean(config.omdbApiKey),
   }));
 
   // --- Errors ---

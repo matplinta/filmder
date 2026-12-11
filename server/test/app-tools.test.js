@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { TmdbError } from '../tmdb.js';
 import { listItems } from '../db.js';
 import { rankCandidates } from '../match.js';
-import { setup, candidate } from './helpers.js';
+import { setup, candidate, fakeOmdb, KEY, OMDB_KEY } from './helpers.js';
 
 /** Adds a TMDB title through the API and returns the created item. */
 async function add(api, body) {
@@ -468,4 +468,44 @@ test('a failing fill-in request never spoils the import\'s answer', async (t) =>
   assert.equal(listItems(db).length, 1);
   assert.equal(errors.length, 1);
   assert.match(errors[0], /fill-in broke/);
+});
+
+// --- IMDb and Rotten Tomatoes ratings in backups ---
+
+test('export carries the ratings; import keeps them per row, cleaned, and a row without them gets nulls', async () => {
+  const source = setup({ env: { TMDB_API_KEY: KEY, OMDB_API_KEY: OMDB_KEY }, omdb: fakeOmdb() });
+  const rated = await add(source.api, { tmdbId: 603, mediaType: 'movie' });
+  const exported = (await source.api('GET', '/api/export')).body;
+  assert.deepEqual(
+    [exported.items[0].imdbRating, exported.items[0].rtScore, exported.items[0].ratingsAt],
+    [rated.imdbRating, rated.rtScore, rated.ratingsAt],
+  );
+  assert.equal(rated.imdbRating, 8.7);
+
+  const omdb = fakeOmdb();
+  const target = setup({ env: { TMDB_API_KEY: KEY, OMDB_API_KEY: OMDB_KEY }, omdb });
+  const at = '2026-12-01T10:00:00.000Z';
+  const rows = [
+    { tmdbId: 10, mediaType: 'movie', title: 'Old backup', imdbId: 'tt10' },
+    { tmdbId: 11, mediaType: 'movie', title: 'Rated', imdbId: 'tt11', imdbRating: 7.5, rtScore: 91, ratingsAt: at },
+    { tmdbId: 12, mediaType: 'tv', title: 'Series', imdbId: 'tt12', imdbRating: '8.04', rtScore: null, ratingsAt: at },
+    { tmdbId: 13, mediaType: 'movie', title: 'Junk', imdbId: 'tt13', imdbRating: 12, rtScore: '83%', ratingsAt: 'never' },
+    { tmdbId: 14, mediaType: 'movie', title: 'No IMDb id', imdbRating: 7, rtScore: 70, ratingsAt: at },
+  ];
+  const res = await target.api('POST', '/api/import', envelope(rows));
+
+  assert.equal(res.status, 200, res.text);
+  assert.deepEqual(listItems(target.db).map((i) => [i.imdbRating, i.rtScore, i.ratingsAt]), [
+    [null, null, null],
+    [7.5, 91, at],
+    [8, null, at],
+    [null, null, null],
+    [null, null, null],
+  ]);
+  assert.deepEqual(omdb.calls, [], 'the import itself does not ask OMDb');
+  assert.equal(target.imported.count, 1, 'the background passes are asked for, once');
+
+  // An export of the imported list gives the same ratings back.
+  const again = (await target.api('GET', '/api/export')).body.items;
+  assert.deepEqual(again.map((i) => i.imdbRating), [null, 7.5, 8, null, null]);
 });

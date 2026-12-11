@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TmdbError } from '../tmdb.js';
+import { OmdbError } from '../omdb.js';
 import { getItem, listItems } from '../db.js';
-import { setup, KEY, PROVIDERS, CAST_INFO } from './helpers.js';
+import { setup, fakeOmdb, KEY, OMDB_KEY, RATINGS, PROVIDERS, CAST_INFO } from './helpers.js';
 
 const matrix = { 'movie:603': { title: 'The Matrix', year: 1999 } };
 
@@ -518,9 +519,15 @@ test('providers for an unmatched entry is null without calling TMDB', async () =
   assert.deepEqual(tmdb.calls, []);
 });
 
-test('config exposes URLs, region, version, build, tmdbConfigured and never the key', async () => {
+test('config exposes URLs, region, version, build, tmdbConfigured, omdbConfigured and never a key', async () => {
   const { api, config } = setup({
-    env: { TMDB_API_KEY: KEY, RADARR_URL: 'http://nas:7878/', SONARR_URL: 'http://nas:8989', WATCH_REGION: 'pl' },
+    env: {
+      TMDB_API_KEY: KEY,
+      OMDB_API_KEY: `http://www.omdbapi.com/?i=tt3896198&apikey=${OMDB_KEY}`,
+      RADARR_URL: 'http://nas:7878/',
+      SONARR_URL: 'http://nas:8989',
+      WATCH_REGION: 'pl',
+    },
   });
 
   const res = await api('GET', '/api/config');
@@ -533,12 +540,21 @@ test('config exposes URLs, region, version, build, tmdbConfigured and never the 
     version: config.version,
     build: null,
     tmdbConfigured: true,
+    omdbConfigured: true,
   });
-  assert.ok(!JSON.stringify(res.body).includes(KEY));
+  assert.ok(!res.text.includes(KEY));
+  assert.ok(!res.text.includes(OMDB_KEY));
+  assert.ok(!res.text.includes('apikey'));
 
   const bare = await setup({ env: {} }).api('GET', '/api/config');
   assert.deepEqual(bare.body, {
-    radarrUrl: null, sonarrUrl: null, region: 'PL', version: config.version, build: null, tmdbConfigured: false,
+    radarrUrl: null,
+    sonarrUrl: null,
+    region: 'PL',
+    version: config.version,
+    build: null,
+    tmdbConfigured: false,
+    omdbConfigured: false,
   });
 });
 
@@ -758,4 +774,177 @@ test('a TMDB answer without a cast list is stored as castInfo [] by add and rema
   assert.deepEqual(res.body.item.castInfo, []);
   assert.deepEqual(res.body.item.cast, []);
   assert.deepEqual(getItem(db, other.id), res.body.item);
+});
+
+// --- IMDb and Rotten Tomatoes ratings ---
+
+const WITH_OMDB = { TMDB_API_KEY: KEY, OMDB_API_KEY: OMDB_KEY };
+
+/** Asserts that `item` has ratings looked up just now (between `since` and now). */
+function assertFreshRatings(item, { imdbRating, rtScore }, since) {
+  assert.equal(item.imdbRating, imdbRating);
+  assert.equal(item.rtScore, rtScore);
+  const at = Date.parse(item.ratingsAt);
+  assert.ok(at >= since && at <= Date.now(), item.ratingsAt);
+}
+
+const NO_RATINGS = { imdbRating: null, rtScore: null, ratingsAt: null };
+const ratingsOf = ({ imdbRating, rtScore, ratingsAt }) => ({ imdbRating, rtScore, ratingsAt });
+
+test('add looks the ratings up once, within 4 seconds, and stores them with the title', async () => {
+  const since = Date.now();
+  const { api, db, tmdb, omdb, logs } = setup({ env: WITH_OMDB, omdb: fakeOmdb(), metadata: matrix });
+
+  const item = await add(api, { tmdbId: 603, mediaType: 'movie', imdbRating: 1, rtScore: 1, ratingsAt: '2020-01-01T00:00:00Z' });
+
+  assert.deepEqual(omdb.calls, [['tt603', { timeoutMs: 4000 }]]);
+  assert.deepEqual(tmdb.calls, [['details', 603, 'movie']]);
+  assertFreshRatings(item, RATINGS, since);
+  assert.deepEqual(getItem(db, item.id), item);
+  assert.deepEqual(logs, []);
+});
+
+test('add does not ask OMDb without a key or for a title without an IMDb id', async () => {
+  const unconfigured = setup({ omdb: fakeOmdb() });
+  const item = await add(unconfigured.api, { tmdbId: 603, mediaType: 'movie' });
+  assert.deepEqual(ratingsOf(item), NO_RATINGS);
+  assert.deepEqual(unconfigured.omdb.calls, []);
+
+  const noClient = setup({ env: WITH_OMDB });
+  assert.deepEqual(ratingsOf(await add(noClient.api, { tmdbId: 603, mediaType: 'movie' })), NO_RATINGS);
+
+  const noImdb = setup({ env: WITH_OMDB, omdb: fakeOmdb(), metadata: { 'tv:5': { imdbId: null } } });
+  assert.deepEqual(ratingsOf(await add(noImdb.api, { tmdbId: 5, mediaType: 'tv' })), NO_RATINGS);
+  assert.deepEqual(noImdb.omdb.calls, []);
+});
+
+test('OMDb down: the add still answers 201 with null ratings and logs one line without key or URL', async () => {
+  for (const error of [
+    new OmdbError('unavailable', 'OMDb could not be reached (TypeError)'),
+    new OmdbError('key_rejected', 'OMDb rejected the API key (check OMDB_API_KEY)'),
+    new OmdbError('limit', "OMDb's daily request limit is reached"),
+    Object.assign(new Error(`fetch failed https://www.omdbapi.com/?i=tt603&apikey=${OMDB_KEY}`), { name: 'FetchError' }),
+  ]) {
+    const { api, db, logs } = setup({ env: WITH_OMDB, omdb: fakeOmdb(() => error) });
+    const res = await api('POST', '/api/items', { tmdbId: 603, mediaType: 'movie', note: 'kept' });
+
+    assert.equal(res.status, 201, res.text);
+    assert.deepEqual(ratingsOf(res.body.item), NO_RATINGS);
+    assert.equal(res.body.item.note, 'kept');
+    assert.deepEqual(listItems(db), [res.body.item]);
+    assert.equal(logs.length, 1, error.message);
+    assert.match(logs[0], /^POST \/api\/items: no ratings from OMDb for tt603: /);
+    assert.equal(logs[0].includes(OMDB_KEY), false, logs[0]);
+    assert.doesNotMatch(logs[0], /:\/\/|apikey/, logs[0]);
+    if (error instanceof OmdbError) assert.ok(logs[0].endsWith(error.message), logs[0]);
+    assert.ok(!res.text.includes(OMDB_KEY));
+  }
+});
+
+test('OMDb slow: the add answers within the limit, with null ratings', async () => {
+  const hung = new Promise(() => {});
+  const { api, logs, omdb } = setup({ env: WITH_OMDB, omdb: fakeOmdb(() => hung), ratingsTimeoutMs: 50 });
+  const started = Date.now();
+
+  const res = await api('POST', '/api/items', { tmdbId: 603, mediaType: 'movie' });
+
+  assert.equal(res.status, 201, res.text);
+  assert.ok(Date.now() - started < 1000, `answered after ${Date.now() - started} ms`);
+  assert.deepEqual(ratingsOf(res.body.item), NO_RATINGS);
+  assert.deepEqual(omdb.calls, [['tt603', { timeoutMs: 50 }]], 'the client is told the same limit');
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /did not answer within/);
+});
+
+test('an IMDb id OMDb does not know is stored as asked: null ratings with ratingsAt', async () => {
+  const since = Date.now();
+  const { api, logs } = setup({ env: WITH_OMDB, omdb: fakeOmdb(() => new OmdbError('not_found', 'OMDb does not know this IMDb id')) });
+  const item = await add(api, { tmdbId: 603, mediaType: 'movie' });
+  assertFreshRatings(item, { imdbRating: null, rtScore: null }, since);
+  assert.deepEqual(logs, []);
+});
+
+test('the ratings from OMDb are cleaned before they are stored', async () => {
+  const { api } = setup({ env: WITH_OMDB, omdb: fakeOmdb(() => ({ imdbRating: 8.66, rtScore: 101 })) });
+  const item = await add(api, { tmdbId: 603, mediaType: 'movie' });
+  assert.equal(item.imdbRating, 8.7);
+  assert.equal(item.rtScore, null);
+});
+
+test('rematch replaces the ratings; a title without an IMDb id or a failed lookup clears them', async () => {
+  let answer = { imdbRating: 9.2, rtScore: null };
+  const omdb = fakeOmdb(() => answer);
+  const { api, db, logs } = setup({
+    env: WITH_OMDB,
+    omdb,
+    metadata: { 'movie:603': { imdbId: 'tt0133093' }, 'tv:1399': { imdbId: 'tt0944947' }, 'movie:7': { imdbId: null } },
+  });
+  answer = RATINGS;
+  const item = await add(api, { tmdbId: 603, mediaType: 'movie' });
+  assert.equal(item.imdbRating, 8.7);
+
+  answer = { imdbRating: 9.2, rtScore: null };
+  const since = Date.now();
+  const series = await api('POST', `/api/items/${item.id}/rematch`, { tmdbId: 1399, mediaType: 'tv' });
+  assert.equal(series.status, 200, series.text);
+  assertFreshRatings(series.body.item, answer, since);
+  assert.deepEqual(omdb.calls.map(([id]) => id), ['tt0133093', 'tt0944947']);
+
+  const none = await api('POST', `/api/items/${item.id}/rematch`, { tmdbId: 7, mediaType: 'movie' });
+  assert.equal(none.status, 200, none.text);
+  assert.deepEqual(ratingsOf(none.body.item), NO_RATINGS);
+  assert.equal(omdb.calls.length, 2, 'no lookup without an IMDb id');
+
+  await api('POST', `/api/items/${item.id}/rematch`, { tmdbId: 603, mediaType: 'movie' });
+  assert.equal(getItem(db, item.id).imdbRating, 9.2);
+  answer = new OmdbError('unavailable', 'OMDb answered with HTTP 503');
+  const failed = await api('POST', `/api/items/${item.id}/rematch`, { tmdbId: 1399, mediaType: 'tv' });
+  assert.equal(failed.status, 200, failed.text);
+  assert.deepEqual(ratingsOf(failed.body.item), NO_RATINGS, 'old ratings belong to the old title');
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /^POST \/api\/items\/\d+\/rematch: no ratings from OMDb for tt0944947: OMDb answered with HTTP 503$/);
+});
+
+test('a custom title has no ratings and never asks OMDb', async () => {
+  const { api, omdb } = setup({ env: WITH_OMDB, omdb: fakeOmdb() });
+  const res = await api('POST', '/api/items/custom', {
+    title: 'Kingsajz', mediaType: 'movie', imdbId: 'tt0093334', imdbRating: 7, rtScore: 80, ratingsAt: '2026-12-01T00:00:00Z',
+  });
+  assert.equal(res.status, 201, res.text);
+  assert.deepEqual(ratingsOf(res.body.item), NO_RATINGS);
+  assert.equal(res.body.item.imdbId, null);
+  assert.deepEqual(omdb.calls, []);
+});
+
+test('restore keeps the ratings as sent, cleaned, without asking OMDb', async () => {
+  const { api, db, omdb } = setup({ env: WITH_OMDB, omdb: fakeOmdb() });
+  const item = await add(api, { tmdbId: 603, mediaType: 'movie' });
+  await api('DELETE', `/api/items/${item.id}`);
+  omdb.calls.length = 0;
+
+  const sent = { ...item, imdbRating: 7.25, rtScore: 64, ratingsAt: '2026-11-01T00:00:00Z' };
+  const res = await api('POST', '/api/items/restore', { item: sent });
+  assert.equal(res.status, 201, res.text);
+  assert.deepEqual(ratingsOf(res.body.item), { imdbRating: 7.3, rtScore: 64, ratingsAt: '2026-11-01T00:00:00.000Z' });
+  assert.deepEqual(getItem(db, item.id), res.body.item);
+  assert.deepEqual(omdb.calls, []);
+  await api('DELETE', `/api/items/${item.id}`);
+
+  const junk = await api('POST', '/api/items/restore', { item: { ...item, imdbRating: 'great', rtScore: '83%', ratingsAt: 'soon' } });
+  assert.deepEqual(ratingsOf(junk.body.item), NO_RATINGS);
+  await api('DELETE', `/api/items/${item.id}`);
+
+  const old = await api('POST', '/api/items/restore', { item: { ...item, imdbRating: undefined, rtScore: undefined, ratingsAt: undefined } });
+  assert.deepEqual(ratingsOf(old.body.item), NO_RATINGS, 'an item from before 0.3.0');
+});
+
+test('PATCH cannot set the ratings', async () => {
+  const { api, db } = setup({ env: WITH_OMDB, omdb: fakeOmdb() });
+  const item = await add(api, { tmdbId: 603, mediaType: 'movie' });
+
+  assertError(await api('PATCH', `/api/items/${item.id}`, { imdbRating: 1, rtScore: 1, ratingsAt: null }), 400, 'invalid');
+  const res = await api('PATCH', `/api/items/${item.id}`, { note: 'n', imdbRating: 1, rtScore: 1, ratingsAt: null });
+  assert.equal(res.status, 200, res.text);
+  assert.deepEqual(ratingsOf(res.body.item), ratingsOf(item));
+  assert.deepEqual(ratingsOf(getItem(db, item.id)), ratingsOf(item));
 });

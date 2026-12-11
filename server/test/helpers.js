@@ -117,14 +117,37 @@ export function fakeTmdb({ metadata = {}, providers = PROVIDERS, search = {} } =
   };
 }
 
+export const OMDB_KEY = 'test-omdb-key-app-2b8f';
+export const RATINGS = { imdbRating: 8.7, rtScore: 83 };
+
+/**
+ * A stand-in for createOmdb(): ratings() records every call and answers with `answer(imdbId)`:
+ * a value, an Error to throw, or a promise (one that never settles stands for a hung request).
+ * By default every title has RATINGS.
+ */
+export function fakeOmdb(answer = () => RATINGS) {
+  const calls = [];
+  return {
+    calls,
+    async ratings(imdbId, options) {
+      calls.push([imdbId, options]);
+      const value = await answer(imdbId);
+      if (value instanceof Error) throw value;
+      return structuredClone(value);
+    },
+  };
+}
+
 /**
  * Builds an app over ':memory:' with a fake TMDB.
  * `api(method, path, body)` sends `body` as JSON (a string is sent as it is)
  * and returns { status, headers, text, body } with the JSON body parsed.
  * Lines the app logs go to `logs`; a failed TMDB search is retried at once; every call the app
  * makes to `onImported` (after a successful import) is counted in `imported.count`.
+ * `omdb` (e.g. fakeOmdb()) is handed to the app as it is; without it the app has no OMDb client.
+ * OMDb counts as configured only when `env` also has OMDB_API_KEY.
  */
-export function setup({ env = { TMDB_API_KEY: KEY }, onImported, ...fakeOptions } = {}) {
+export function setup({ env = { TMDB_API_KEY: KEY }, onImported, omdb, ratingsTimeoutMs, ...fakeOptions } = {}) {
   const db = openDb(':memory:');
   const tmdb = fakeTmdb(fakeOptions);
   const config = loadConfig(env);
@@ -133,6 +156,8 @@ export function setup({ env = { TMDB_API_KEY: KEY }, onImported, ...fakeOptions 
   const app = createApp({
     db,
     tmdb,
+    omdb,
+    ratingsTimeoutMs,
     config,
     log: (line) => logs.push(line),
     retryDelayMs: 0,
@@ -153,5 +178,5 @@ export function setup({ env = { TMDB_API_KEY: KEY }, onImported, ...fakeOptions 
     return { status: res.status, headers: res.headers, text, body: text ? JSON.parse(text) : null };
   }
 
-  return { app, db, tmdb, config, api, logs, imported };
+  return { app, db, tmdb, omdb, config, api, logs, imported };
 }
