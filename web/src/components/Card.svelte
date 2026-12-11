@@ -129,13 +129,21 @@
    * Phone layout, top to bottom: the poster (grows into whatever is left, at least 22% of the
    * card), the text (its natural height; it may shrink and clip only as a last resort) and the
    * buttons (fixed size, always whole). The container-height steps further down take text away
-   * line by line, so the worst-case text fits whole on any card down to about 230px tall (checked
-   * by hand with a 54-character title, six long tags and a description long enough to fill its
-   * clamp, at 100, 125 and 150% text size). The description is usually a TMDB overview, which can
-   * run to thousands of characters, so its clamp (six lines on a tall phone card, fewer on shorter
-   * ones) is what sets its height. The steps are written in rem, like the text, so a larger
-   * browser text size moves them with it. Each text block has a fixed line height and a line clamp
-   * (and the tag list a whole-row limit), so whatever is cut ends at a whole line.
+   * line by line. The description is usually a TMDB overview, which can run to thousands of
+   * characters, so its clamp (six lines on a tall phone card, fewer on shorter ones) is what sets
+   * its height. The steps are written in rem, like the text, so a larger browser text size moves
+   * them with it. Each text block has a fixed line height and a line clamp (and the tag list a
+   * whole-row limit), so what the steps take away goes a whole line at a time.
+   *
+   * Below the last step the text block clips at its bottom edge, which can cut the description's
+   * last line. Measured on a 390px wide card with the worst case (a 54-character title, a series
+   * with 12 seasons and all three ratings, six long tags, a description that fills its clamp),
+   * the text fits whole on cards at least this tall:
+   *   text size   100%    125%    150%    200%
+   *   card        235px   300px   340px   420px
+   * (270, 306 and 375px at 125, 150 and 200% for a title without ratings). At 100% the ratings
+   * share the facts line; from 125% they wrap to a line of their own, which costs the extra
+   * height. The buttons stay whole at every size.
    */
   .card {
     /* One row of tags: a line of small text plus the tag's 2px padding above and below. */

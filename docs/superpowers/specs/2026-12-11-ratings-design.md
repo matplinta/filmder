@@ -59,11 +59,21 @@ rtUrl:      string|null   the title's Rotten Tomatoes page (OMDb's tomatoURL)
 ratingsAt:  string|null   ISO timestamp of the last answered OMDb lookup; null = never asked
 ```
 
-`rtUrl` is kept only as an `https:` address on `www.rottentomatoes.com` or
-`rottentomatoes.com`, without a user name, password or port, at most 300 characters
-(`cleanRtUrl` in `server/items.js`); anything else (`"N/A"`, another host, `http:`,
-`javascript:`) is null, from OMDb as from an imported backup, so neither can plant an
-arbitrary link. The browser checks it again before using it as a link.
+`rtUrl` (`cleanRtUrl` in `server/items.js`) is accepted only as an `http:` or `https:`
+address on exactly `www.rottentomatoes.com` or `rottentomatoes.com`, with no user name or
+password and no port other than the scheme's default, at most 300 characters. It is stored
+normalised, as the browser's URL parser writes it: always `https:` (an `http:` address, as
+older OMDb data may carry, is upgraded), the host in lower case, no port and no user part
+(so `https://www.rottentomatoes.com:443/m/x` and `https://@www.rottentomatoes.com/m/x` are
+both stored as `https://www.rottentomatoes.com/m/x`). Anything else (`"N/A"`, another host,
+another port, credentials, `javascript:`, not text) is null, from OMDb as from an imported
+backup, so neither can plant an arbitrary link. The browser checks the stored address again
+before using it as a link and requires `https:` there, since only `https:` is ever stored.
+
+An item imported or restored without an `rtUrl` key at all (an export made before 0.4.0) is
+stored with `ratingsAt` null, so the next ratings pass asks OMDb again and fills the address
+in; its scores stay meanwhile. An explicit `"rtUrl": null` means "asked, no address" and
+keeps the item's `ratingsAt`.
 
 Database: nullable columns `"imdb_rating" REAL`, `"rt_score" INTEGER`, `"ratings_at" TEXT`,
 added by the second migration step (schema version 2 → 3; pre-migration copy
@@ -120,9 +130,16 @@ kept by Undo of a delete. A title without an IMDb id never gets them.
   and the score next to it (`8.7`, `83%`, `8.2`), no names and no star. The marks are the
   app's own small drawings, not the sources' logo files: a yellow IMDb badge, a red tomato, a
   navy TMDB badge with green-to-blue lettering. A title with none shows nothing there. When
-  the line cannot hold the facts and the ratings (very large text, a narrow screen), the
-  ratings move to the next line together; they are never cut, and the facts are never
-  shortened to make room. (As first built, the card showed one gold star with the IMDb
+  the line cannot hold the facts and the ratings (enlarged text, a narrow screen), the
+  ratings move to the next line together: a rating is never cut off at the side or split
+  from its mark, and the facts are never shortened to make room. On a 390px wide phone the
+  worst case (a series with 12 seasons and all three ratings) fits on one line at 100% text
+  size and wraps from 125%. The extra line takes height from the text: on very short cards
+  the description's last line can then be cut at the bottom of the text block, as it already
+  could for any card below the shortest step. Measured with the worst-case text, the text
+  fits whole on cards at least 235px tall at 100% text (unchanged), 300px at 125% (270px
+  without ratings), 340px at 150% (306px) and 420px at 200% (375px); the buttons are always
+  whole (`Card.svelte`, the comment at the top of its styles). (As first built, the card showed one gold star with the IMDb
   rating, or TMDB's score without one; changed at the owner's request on 2026-12-11.)
 - **Detail sheet:** the facts line keeps type, runtime or seasons, and no longer carries the
   star. Under it, a row of labelled ratings, only those that exist, in this order:
