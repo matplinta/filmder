@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { posterUrl, profileUrl, radarrLink, sonarrLink, tmdbLink, imdbLink, arrLink } from '../src/lib/links.js';
+import { posterUrl, profileUrl, radarrLink, sonarrLink, tmdbLink, imdbLink, rtLink, arrLink } from '../src/lib/links.js';
 
 test('radarr link uses tmdb id', () => assert.equal(
   radarrLink('http://192.168.1.20:7878', { mediaType: 'movie', tmdbId: 603, title: 'The Matrix' }),
@@ -79,6 +79,34 @@ test('profileUrl: a TMDB portrait, w185 by default, null without a path', () => 
 test('imdbLink encodes the id', () => {
   assert.equal(imdbLink({ imdbId: 'tt0133093' }), 'https://www.imdb.com/title/tt0133093/');
   assert.equal(imdbLink({ imdbId: '../x?y#z' }), 'https://www.imdb.com/title/..%2Fx%3Fy%23z/');
+});
+
+test('rtLink: the stored Rotten Tomatoes page when it passes the check, else a search for the title', () => {
+  const film = { title: 'The Matrix', rtUrl: 'https://www.rottentomatoes.com/m/matrix/' };
+  assert.equal(rtLink(film), 'https://www.rottentomatoes.com/m/matrix/');
+  assert.equal(rtLink({ title: 'X', rtUrl: 'https://rottentomatoes.com/m/x' }), 'https://rottentomatoes.com/m/x');
+  assert.equal(rtLink({ title: 'X', rtUrl: 'HTTPS://WWW.RottenTomatoes.com/m/x' }), 'https://www.rottentomatoes.com/m/x');
+
+  // No address (a series, an older server, no OMDb key): a search for the title.
+  const search = 'https://www.rottentomatoes.com/search?search=';
+  assert.equal(rtLink({ title: 'Severance', rtUrl: null }), `${search}Severance`);
+  assert.equal(rtLink({ title: 'Severance' }), `${search}Severance`);
+  assert.equal(rtLink({ title: '  Anatomy of a Fall  ' }), `${search}Anatomy%20of%20a%20Fall`);
+  assert.equal(rtLink({ title: 'Léon: The Professional & co?#' }), `${search}L%C3%A9on%3A%20The%20Professional%20%26%20co%3F%23`);
+  // The stored title (TMDB's English one), not the original-language one.
+  assert.equal(rtLink({ title: 'Spirited Away', originalTitle: '千と千尋の神隠し' }), `${search}Spirited%20Away`);
+
+  // Anything the server would not have kept is never put into a link: the search instead.
+  for (const rtUrl of [
+    'http://www.rottentomatoes.com/m/x', 'https://evil.example/m/x', 'https://www.rottentomatoes.com.evil.example/m/x',
+    'https://user:pw@www.rottentomatoes.com/m/x', 'https://www.rottentomatoes.com:8443/m/x', 'javascript:alert(1)',
+    '/m/x', 'N/A', '', 42, {}, `https://www.rottentomatoes.com/m/${'x'.repeat(300)}`,
+  ]) {
+    assert.equal(rtLink({ title: 'X', rtUrl }), `${search}X`, String(rtUrl).slice(0, 60));
+  }
+
+  // No title text: no link.
+  for (const title of ['', '   ', null, undefined]) assert.equal(rtLink({ title, rtUrl: null }), null);
 });
 
 test('arrLink: Radarr for a film, Sonarr for a series, with the label key; null when not set up', () => {

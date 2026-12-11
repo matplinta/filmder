@@ -13,6 +13,7 @@ export default {
   'detail.links': 'Więcej o tytule',
   'detail.tmdb': 'TMDB',
   'detail.imdb': 'IMDb',
+  'detail.rottenTomatoes': 'Rotten Tomatoes',
   'detail.newTab': '(otwiera się w nowej karcie)',
   'detail.unmatched': 'Ten tytuł nie jest dopasowany do TMDB, więc nie ma szczegółów ani informacji o streamingu. Popraw dopasowanie, aby je uzupełnić.',
 

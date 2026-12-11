@@ -14,6 +14,7 @@ export default {
   'detail.links': 'More about it',
   'detail.tmdb': 'TMDB',
   'detail.imdb': 'IMDb',
+  'detail.rottenTomatoes': 'Rotten Tomatoes',
   'detail.newTab': '(opens in a new tab)',
   'detail.unmatched': 'This title isn’t matched with TMDB, so there are no details or streaming information. Fix the match to fill them in.',
 

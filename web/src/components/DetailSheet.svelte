@@ -2,7 +2,7 @@
   The detail sheet: everything about one title. Large poster, title (in the sheet's heading),
   original title when different, year and facts, the ratings (IMDb, Rotten Tomatoes and TMDB:
   Ratings), a "watched" mark, genres, tags, the owner's note and premise, the full overview, director or creator, the cast (up to six, with portraits and the
-  characters they play: CastList), where to watch, links to TMDB and IMDb, and the actions: the Watched toggle and Edit (at the bottom), Find in Radarr or Sonarr,
+  characters they play: CastList), where to watch, links to TMDB, IMDb and Rotten Tomatoes (the title's page, or a search), and the actions: the Watched toggle and Edit (at the bottom), Find in Radarr or Sonarr,
   Fix match and Delete.
 
   Open while ui.itemId (the route #/item/<id>) names a title on the list. The route is its history
@@ -21,7 +21,7 @@
   import { app, t, setWatched, removeItem } from '../lib/state.svelte.js';
   import { ui, itemById, closeItem, openEdit, openRematch } from '../lib/ui.svelte.js';
   import { factsLine, overviewFor, overviewLang, titleLang } from '../lib/format.js';
-  import { tmdbLink, imdbLink, arrLink } from '../lib/links.js';
+  import { tmdbLink, imdbLink, rtLink, arrLink } from '../lib/links.js';
   import { originalTitleOf, genreNames, peopleKey, yearOf, watchedDate, trimmedText, castMembers } from '../lib/detail-info.js';
 
   const item = $derived(itemById(ui.itemId));
@@ -55,6 +55,8 @@
       ? [
           { href: tmdbLink(shown), label: t('detail.tmdb') },
           { href: imdbLink(shown), label: t('detail.imdb') },
+          // The title's page when OMDb gave its address, otherwise a search for the title.
+          { href: rtLink(shown), label: t('detail.rottenTomatoes') },
         ].filter((link) => link.href)
       : [],
   );

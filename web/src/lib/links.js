@@ -1,4 +1,5 @@
-// Links out of Filmder: TMDB poster and portrait images, Radarr and Sonarr searches, TMDB and IMDb pages.
+// Links out of Filmder: TMDB poster and portrait images, Radarr and Sonarr searches, TMDB, IMDb
+// and Rotten Tomatoes pages.
 
 const IMAGE_BASE = 'https://image.tmdb.org/t/p/';
 
@@ -71,6 +72,41 @@ export function tmdbLink(item) {
  */
 export function imdbLink(item) {
   return item.imdbId ? `https://www.imdb.com/title/${encodeURIComponent(item.imdbId)}/` : null;
+}
+
+const RT_HOSTS = new Set(['www.rottentomatoes.com', 'rottentomatoes.com']);
+const MAX_RT_URL = 300;
+
+/** A Rotten Tomatoes page address as the server keeps it (server/items.js cleanRtUrl), or null. */
+function checkedRtUrl(input) {
+  if (typeof input !== 'string') return null;
+  const text = input.trim();
+  if (text === '' || text.length > MAX_RT_URL) return null;
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  const ok = url.protocol === 'https:' && RT_HOSTS.has(url.hostname) && url.port === ''
+    && url.username === '' && url.password === '' && url.href.length <= MAX_RT_URL;
+  return ok ? url.href : null;
+}
+
+/**
+ * The title's Rotten Tomatoes page when the server knows it (`rtUrl`, checked again here: a stored
+ * string reaches an href only as an https address on rottentomatoes.com), otherwise a Rotten
+ * Tomatoes search for the title; null without title text. The search uses `title`, which for a
+ * TMDB match is TMDB's English title, the one an English-language site lists (the original title
+ * may be in another script, e.g. Japanese).
+ * @param {{ title?: string|null, rtUrl?: string|null }} item
+ * @returns {string|null}
+ */
+export function rtLink(item) {
+  const page = checkedRtUrl(item.rtUrl);
+  if (page) return page;
+  const title = typeof item.title === 'string' ? item.title.trim() : '';
+  return title ? `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title)}` : null;
 }
 
 /**
