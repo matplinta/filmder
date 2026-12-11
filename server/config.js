@@ -30,6 +30,25 @@ function port(value, warnings) {
   return DEFAULT_PORT;
 }
 
+/**
+ * The OMDb key. People often paste the whole example address from OMDb's activation e-mail
+ * (`http://www.omdbapi.com/?i=tt3896198&apikey=<key>`): a value holding `apikey=` gives that
+ * parameter's value. The warning never shows the value.
+ */
+function omdbKey(value, warnings) {
+  const raw = setting(value);
+  if (raw === null || !/apikey=/i.test(raw)) return raw;
+  const match = /(?:^|[?&])apikey=([^&#\s]*)/i.exec(raw);
+  let key = null;
+  try {
+    key = setting(decodeURIComponent(match?.[1] ?? ''));
+  } catch {
+    key = null;
+  }
+  if (key === null) warnings.push('OMDB_API_KEY looks like an address without an apikey value; OMDb is not configured');
+  return key;
+}
+
 /** `{ commit, builtAt }` from the build stamp, or null when there is none (or it is unreadable). */
 function readBuild(file) {
   let data;
@@ -56,6 +75,7 @@ export function loadConfig(env = process.env, { buildFile = BUILD_FILE } = {}) {
     port: port(env.PORT, warnings),
     dataDir: resolve(ROOT, setting(env.DATA_DIR) ?? 'data'),
     tmdbApiKey: setting(env.TMDB_API_KEY),
+    omdbApiKey: omdbKey(env.OMDB_API_KEY, warnings),
     radarrUrl: url(env.RADARR_URL),
     sonarrUrl: url(env.SONARR_URL),
     region: (setting(env.WATCH_REGION) ?? 'PL').toUpperCase(),

@@ -48,6 +48,27 @@ test('a PORT that is set but not a port falls back to 8080 with a warning', () =
   }
 });
 
+test('OMDB_API_KEY: a plain key, or the apikey parameter of a pasted address', () => {
+  const key = (value) => loadConfig({ OMDB_API_KEY: value }).omdbApiKey;
+  assert.equal(loadConfig({}).omdbApiKey, null);
+  assert.equal(key(''), null);
+  assert.equal(key('   '), null);
+  assert.equal(key(' abcd1234 '), 'abcd1234');
+  assert.equal(key('http://www.omdbapi.com/?i=tt3896198&apikey=abcd1234'), 'abcd1234');
+  assert.equal(key('https://www.omdbapi.com/?apikey=abcd1234&i=tt3896198'), 'abcd1234');
+  assert.equal(key('www.omdbapi.com/?i=tt3896198&APIKEY=abcd1234#x'), 'abcd1234');
+  assert.equal(key('apikey=abcd1234'), 'abcd1234');
+  assert.deepEqual(loadConfig({ OMDB_API_KEY: 'abcd1234' }).warnings, []);
+});
+
+test('an OMDb address without an apikey value leaves OMDb unconfigured, with a warning that shows no value', () => {
+  const c = loadConfig({ OMDB_API_KEY: 'http://www.omdbapi.com/?i=tt3896198&apikey=' });
+  assert.equal(c.omdbApiKey, null);
+  assert.equal(c.warnings.length, 1);
+  assert.match(c.warnings[0], /OMDB_API_KEY/);
+  assert.doesNotMatch(c.warnings[0], /tt3896198/);
+});
+
 test('the build stamp is read from build.json when there is one', async () => {
   const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
