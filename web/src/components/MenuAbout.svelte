@@ -1,6 +1,7 @@
 <!--
   The app menu's About section: the app version (with the build's commit and time, quietly, in a
-  packaged app; nothing extra in development) and the data credits TMDB requires.
+  packaged app; nothing extra in development) and the data credits TMDB requires, then JustWatch's
+  and, when the server has an OMDb key, OMDb's (the IMDb and Rotten Tomatoes ratings).
   The TMDB notice is TMDB's exact English sentence in both languages (marked lang="en"); the
   logo is TMDB's official one, served from web/public so nothing loads from the internet.
 -->
@@ -26,6 +27,9 @@
     <p class="notice" lang="en">{t('menu.about.tmdbNotice')}</p>
   </div>
   <p class="text-muted justwatch">{t('menu.about.justWatch')}</p>
+  {#if app.config?.omdbConfigured === true}
+    <p class="text-muted omdb">{t('menu.about.omdb')}</p>
+  {/if}
 </section>
 
 <style>
@@ -58,7 +62,8 @@
   .notice {
     color: var(--c-text-faint);
   }
-  .justwatch {
+  .justwatch,
+  .omdb {
     margin-top: var(--space-3);
   }
 </style>

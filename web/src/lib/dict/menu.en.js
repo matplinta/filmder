@@ -42,4 +42,5 @@ export default {
   'menu.about.tmdbNotice': 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
   'menu.about.tmdbLogo': 'The Movie Database (TMDB)',
   'menu.about.justWatch': 'Streaming availability data by JustWatch.',
+  'menu.about.omdb': 'Ratings from IMDb and Rotten Tomatoes come through the OMDb API.',
 };
