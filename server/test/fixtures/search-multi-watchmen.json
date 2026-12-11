@@ -1,0 +1,34 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 79788,
+      "media_type": "tv",
+      "name": "Watchmen",
+      "original_name": "Watchmen",
+      "first_air_date": "2019-10-20",
+      "poster_path": "/m8rWq3j73ZGhDuSCZWMMoE9ePH1.jpg",
+      "overview": "Set in an alternate history where “superheroes” are treated as outlaws, “Watchmen” embraces the nostalgia of the original groundbreaking graphic novel while attempting to break new ground of its own.",
+      "popularity": 20.4744
+    },
+    {
+      "id": 13183,
+      "media_type": "movie",
+      "title": "Watchmen",
+      "original_title": "Watchmen",
+      "release_date": "2009-03-04",
+      "poster_path": "/aVURelN3pM56lFM7Dgfs5TixcIf.jpg",
+      "overview": "In a gritty and alternate 1985, the glory days of costumed vigilantes have been brought to a close by a government crackdown. But after one of the masked veterans is brutally murdered, an investigation into the killer is initiated. The reunited heroes set out to prevent their own destruction, but in doing so they uncover a sinister plot that puts all of humanity in grave danger.",
+      "popularity": 12.1947
+    },
+    {
+      "id": 6434070,
+      "media_type": "person",
+      "name": "WatchmenID",
+      "original_name": "WatchmenID",
+      "popularity": 0.1213
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 3
+}

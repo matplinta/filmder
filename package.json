@@ -1,0 +1,34 @@
+{
+  "name": "filmder",
+  "version": "0.2.0",
+  "description": "A self-hosted household watch-list: page through films and series one poster at a time and keep one shared list.",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/matplinta/filmder.git"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "dev:server": "node --env-file-if-exists=.env --watch server/index.js",
+    "test": "node --test \"server/test/*.test.js\" \"web/test/*.test.js\"",
+    "dev:web": "vite web",
+    "build": "vite build web",
+    "package": "node scripts/package.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "seed:sample": "node --env-file=.env scripts/make-sample-seed.mjs"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.60.2",
+    "vite": "^8.4.2"
+  }
+}

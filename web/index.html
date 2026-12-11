@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <!-- The page background (--c-bg in src/styles/tokens.css); manifest.webmanifest uses it too. -->
+    <meta name="theme-color" content="#0c0b0f" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='5' width='11' height='15' rx='2.2' transform='rotate(-10 9.5 12.5)' fill='%234ea8ff' opacity='.35'/%3E%3Crect x='9' y='3.5' width='11' height='15.5' rx='2.2' fill='%234ea8ff'/%3E%3C/svg%3E" />
+    <!-- Home-screen install: the manifest (Android, desktop) and Apple's tags (iPhone, iPad). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Filmder" />
+    <!-- Full screen under the status bar; the top bar pads itself with the safe area (viewport-fit=cover). -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Filmder</title>
+    <script>
+      // The device's accent colour, applied before the first paint so the default never flashes.
+      // The names must match ACCENTS in src/lib/accents.js (web/test/accents.test.js checks).
+      (function () {
+        try {
+          var accents = ['azure', 'amber', 'coral', 'rose', 'violet', 'teal', 'cream'];
+          var accent = JSON.parse(localStorage.getItem('filmder.prefs')).accent;
+          if (accents.indexOf(accent) !== -1) document.documentElement.setAttribute('data-accent', accent);
+        } catch (e) {
+          // No storage, nothing stored, or not JSON: the default accent.
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

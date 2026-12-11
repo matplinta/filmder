@@ -1,0 +1,18 @@
+[
+  { "tmdbId": 569094, "mediaType": "movie", "title": "Spider-Man: Across the Spider-Verse", "tags": ["animation", "with friends"], "note": "watch before part three" },
+  { "tmdbId": 693134, "mediaType": "movie", "title": "Dune: Part Two", "tags": ["sci-fi", "big screen"], "note": "rewatch Part One the week before" },
+  { "tmdbId": 335984, "mediaType": "movie", "title": "Blade Runner 2049", "tags": ["sci-fi", "big screen", "mind-bender"] },
+  { "tmdbId": 120467, "mediaType": "movie", "title": "The Grand Budapest Hotel", "tags": ["comfort watch", "date night"] },
+  { "tmdbId": 129, "mediaType": "movie", "title": "Spirited Away", "tags": ["animation", "comfort watch", "rewatch"], "note": "Ania's pick" },
+  { "tmdbId": 496243, "mediaType": "movie", "title": "Parasite", "tags": ["subtitles", "with friends"] },
+  { "tmdbId": 76341, "mediaType": "movie", "title": "Mad Max: Fury Road", "tags": ["big screen", "with friends", "rewatch"] },
+  { "tmdbId": 157336, "mediaType": "movie", "title": "Interstellar", "tags": ["sci-fi", "mind-bender", "rewatch"] },
+  { "tmdbId": 545611, "mediaType": "movie", "title": "Everything Everywhere All at Once", "tags": ["mind-bender", "with friends"] },
+  { "tmdbId": 313369, "mediaType": "movie", "title": "La La Land", "tags": ["date night", "rewatch"] },
+  { "tmdbId": 792307, "mediaType": "movie", "title": "Poor Things", "tags": ["date night"] },
+  { "tmdbId": 666277, "mediaType": "movie", "title": "Past Lives", "tags": ["date night", "subtitles"], "note": "a quiet one, for a Sunday evening" },
+  { "tmdbId": 94605, "mediaType": "tv", "title": "Arcane", "tags": ["animation", "short series"] },
+  { "tmdbId": 95396, "mediaType": "tv", "title": "Severance", "tags": ["mind-bender", "sci-fi"], "note": "everyone at work keeps quoting it" },
+  { "tmdbId": 136315, "mediaType": "tv", "title": "The Bear", "tags": ["short episodes"] },
+  { "tmdbId": 87108, "mediaType": "tv", "title": "Chernobyl", "tags": ["short series"], "note": "heavy, not a Friday-night one" }
+]

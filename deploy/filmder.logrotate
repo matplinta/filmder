@@ -1,0 +1,11 @@
+# Keeps /var/log/filmder.log small: rotated by the daily logrotate cron job once it passes
+# 1 MB, at most three compressed old copies kept. copytruncate, because supervise-daemon
+# keeps the file open. Installed as /etc/logrotate.d/filmder by deploy/install.sh.
+/var/log/filmder.log {
+	size 1M
+	rotate 3
+	compress
+	copytruncate
+	missingok
+	notifempty
+}

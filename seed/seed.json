@@ -1,0 +1,1135 @@
+{
+  "app": "filmder",
+  "format": 1,
+  "exportedAt": "2026-12-10T12:00:00.000Z",
+  "items": [
+    {
+      "tmdbId": 569094,
+      "mediaType": "movie",
+      "imdbId": "tt9362722",
+      "tvdbId": null,
+      "title": "Spider-Man: Across the Spider-Verse",
+      "originalTitle": "Spider-Man: Across the Spider-Verse",
+      "year": 2023,
+      "overviewEn": "After reuniting with Gwen Stacy, Brooklyn’s full-time, friendly neighborhood Spider-Man is catapulted across the Multiverse, where he encounters the Spider Society, a team of Spider-People charged with protecting the Multiverse's very existence. But when the heroes clash on how to handle a new threat, Miles finds himself pitted against the other Spiders and must set out on his own to save those he loves most.",
+      "overviewPl": "Z Brooklynu Miles trafia do multiwersum. Razem z Gwen Stacy, spotykają innych Spider-Man’ów, którzy mają za zadanie ochronę świata przed zagrożeniami. Kiedy bohaterowie spierają się o to, jak poradzić sobie z nowymi niebezpieczeństwami, Miles musi na nowo zdefiniować, co to znaczy być bohaterem i jak ocalić ludzi, których kocha.",
+      "posterPath": "/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg",
+      "genres": [
+        16,
+        28,
+        12,
+        878
+      ],
+      "runtimeMin": 140,
+      "seasons": null,
+      "rating": 8.3,
+      "directors": [
+        "Justin K. Thompson",
+        "Kemp Powers",
+        "Joaquim Dos Santos"
+      ],
+      "cast": [
+        "Shameik Moore",
+        "Hailee Steinfeld",
+        "Oscar Isaac",
+        "Brian Tyree Henry",
+        "Luna Lauren Vélez",
+        "Jake Johnson"
+      ],
+      "castInfo": [
+        {
+          "name": "Shameik Moore",
+          "character": "Miles Morales (voice)",
+          "photoPath": "/ovUKfVOwJ7CadEHaG3NDsfA5xRq.jpg"
+        },
+        {
+          "name": "Hailee Steinfeld",
+          "character": "Gwen Stacy (voice)",
+          "photoPath": "/dxSDWkiVaC6JYjrV3XRAZI7HOSS.jpg"
+        },
+        {
+          "name": "Oscar Isaac",
+          "character": "Miguel O'Hara (voice)",
+          "photoPath": "/dW5U5yrIIPmMjRThR9KT2xH6nTz.jpg"
+        },
+        {
+          "name": "Brian Tyree Henry",
+          "character": "Jeff Morales (voice)",
+          "photoPath": "/2MsJh0bpyzwvOUnXOltHp3j85Pb.jpg"
+        },
+        {
+          "name": "Luna Lauren Vélez",
+          "character": "Rio Morales (voice)",
+          "photoPath": "/sMCBQuPULvbTg7NN5qKGtbqIori.jpg"
+        },
+        {
+          "name": "Jake Johnson",
+          "character": "Peter B. Parker (voice)",
+          "photoPath": "/3UNfW2qZgRkW81neNVfQvaRC92K.jpg"
+        }
+      ],
+      "premise": null,
+      "note": "watch before part three",
+      "tags": [
+        "animation",
+        "with friends"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:00:00.000Z",
+      "updatedAt": "2026-12-10T12:00:00.000Z"
+    },
+    {
+      "tmdbId": 693134,
+      "mediaType": "movie",
+      "imdbId": "tt15239678",
+      "tvdbId": null,
+      "title": "Dune: Part Two",
+      "originalTitle": "Dune: Part Two",
+      "year": 2024,
+      "overviewEn": "Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a path of revenge against the conspirators who destroyed his family. Facing a choice between the love of his life and the fate of the known universe, Paul endeavors to prevent a terrible future only he can foresee.",
+      "overviewPl": "Film ukazuje imponującą podróż Paula Atrydy, który zawiera sojusz z Chani i Fremenami. Jednocześnie wkracza na wojenną ścieżkę, pałając żądzą zemsty na spiskowcach, którzy doprowadzili do upadku jego rodziny. Stając przed wyborem między miłością życia a losem znanego wszechświata, Paul pragnie zapobiec tragicznej przyszłości, którą tylko on potrafi przewidzieć.",
+      "posterPath": "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
+      "genres": [
+        878,
+        12
+      ],
+      "runtimeMin": 167,
+      "seasons": null,
+      "rating": 8.1,
+      "directors": [
+        "Denis Villeneuve"
+      ],
+      "cast": [
+        "Timothée Chalamet",
+        "Zendaya",
+        "Rebecca Ferguson",
+        "Javier Bardem",
+        "Josh Brolin",
+        "Austin Butler"
+      ],
+      "castInfo": [
+        {
+          "name": "Timothée Chalamet",
+          "character": "Paul Atreides",
+          "photoPath": "/dFxpwRpmzpVfP1zjluH68DeQhyj.jpg"
+        },
+        {
+          "name": "Zendaya",
+          "character": "Chani",
+          "photoPath": "/cc5gOrkI2vO1sAWynTjCJ1S9qIn.jpg"
+        },
+        {
+          "name": "Rebecca Ferguson",
+          "character": "Jessica",
+          "photoPath": "/lJloTOheuQSirSLXNA3JHsrMNfH.jpg"
+        },
+        {
+          "name": "Javier Bardem",
+          "character": "Stilgar",
+          "photoPath": "/zfRID0jx8DKBluPGU9xtk9sZWUt.jpg"
+        },
+        {
+          "name": "Josh Brolin",
+          "character": "Gurney Halleck",
+          "photoPath": "/7QpneI3HoZCCDVPyWx3p3t7yeo7.jpg"
+        },
+        {
+          "name": "Austin Butler",
+          "character": "Feyd-Rautha",
+          "photoPath": "/atdAs4pFGjUQ4m2W8kJYly7N6cC.jpg"
+        }
+      ],
+      "premise": null,
+      "note": "rewatch Part One the week before",
+      "tags": [
+        "sci-fi",
+        "big screen"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:01:00.000Z",
+      "updatedAt": "2026-12-10T12:01:00.000Z"
+    },
+    {
+      "tmdbId": 335984,
+      "mediaType": "movie",
+      "imdbId": "tt1856101",
+      "tvdbId": null,
+      "title": "Blade Runner 2049",
+      "originalTitle": "Blade Runner 2049",
+      "year": 2017,
+      "overviewEn": "Thirty years after the events of the first film, a new blade runner, LAPD Officer K, unearths a long-buried secret that has the potential to plunge what's left of society into chaos. K's discovery leads him on a quest to find Rick Deckard, a former LAPD blade runner who has been missing for 30 years.",
+      "overviewPl": "Minęło 30 lat od wydarzeń przedstawionych w filmie \"Łowca androidów\" Ridleya Scotta. Wtedy w 2019 roku agent Rick Deckard ścigał w Los Angeles zbuntowane androidy z serii Nexus 6. Teraz w 2049 roku do akcji wkracza nowy Blade Runner, czyli łowca - oficer K . Niespodziewanie funkcjonariusz odkrywa spisek, który może zniszczyć pozostałości dawnego porządku i społeczeństwa. Żeby uratować i tak już zrujnowany świat, K musi poprosić o pomoc Deckarda. Problem w tym, że Rick ukrywa się od czasu, gdy w 2019 roku uciekł z Los Angeles...",
+      "posterPath": "/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
+      "genres": [
+        878,
+        18
+      ],
+      "runtimeMin": 164,
+      "seasons": null,
+      "rating": 7.6,
+      "directors": [
+        "Denis Villeneuve"
+      ],
+      "cast": [
+        "Ryan Gosling",
+        "Harrison Ford",
+        "Ana de Armas",
+        "Dave Bautista",
+        "Robin Wright",
+        "Sylvia Hoeks"
+      ],
+      "castInfo": [
+        {
+          "name": "Ryan Gosling",
+          "character": "'K'",
+          "photoPath": "/j8q84qWxDTRagA5S0O05Kjczrsh.jpg"
+        },
+        {
+          "name": "Harrison Ford",
+          "character": "Rick Deckard",
+          "photoPath": "/pjBMJVPpcZK23Vt1nzr1zEBTWrP.jpg"
+        },
+        {
+          "name": "Ana de Armas",
+          "character": "Joi",
+          "photoPath": "/ngHnBOofQzCO3AvMyuW3UMRWg1B.jpg"
+        },
+        {
+          "name": "Dave Bautista",
+          "character": "Sapper Morton",
+          "photoPath": "/snk6JiXOOoRjPtHU5VMoy6qbd32.jpg"
+        },
+        {
+          "name": "Robin Wright",
+          "character": "Lieutenant Joshi",
+          "photoPath": "/d3rIv0y2p0jMsQ7ViR7O1606NZa.jpg"
+        },
+        {
+          "name": "Sylvia Hoeks",
+          "character": "Luv",
+          "photoPath": "/wKC9LgqgJRCXuzs1kUKaK7Uicv.jpg"
+        }
+      ],
+      "premise": null,
+      "note": null,
+      "tags": [
+        "sci-fi",
+        "big screen",
+        "mind-bender"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:02:00.000Z",
+      "updatedAt": "2026-12-10T12:02:00.000Z"
+    },
+    {
+      "tmdbId": 120467,
+      "mediaType": "movie",
+      "imdbId": "tt2278388",
+      "tvdbId": null,
+      "title": "The Grand Budapest Hotel",
+      "originalTitle": "The Grand Budapest Hotel",
+      "year": 2014,
+      "overviewEn": "The Grand Budapest Hotel tells of a legendary concierge at a famous European hotel between the wars and his friendship with a young employee who becomes his trusted protégé. The story involves the theft and recovery of a priceless Renaissance painting, the battle for an enormous family fortune and the slow and then sudden upheavals that transformed Europe during the first half of the 20th century.",
+      "overviewPl": "W okresie międzywojennym Gustave H, konsjerż prestiżowego europejskiego hotelu, zawiera znajomość z młodym boyem imieniem Zero, który zostaje jego zaufanym protegowanym.",
+      "posterPath": "/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg",
+      "genres": [
+        35,
+        18
+      ],
+      "runtimeMin": 100,
+      "seasons": null,
+      "rating": 8,
+      "directors": [
+        "Wes Anderson"
+      ],
+      "cast": [
+        "Ralph Fiennes",
+        "F. Murray Abraham",
+        "Tony Revolori",
+        "Adrien Brody",
+        "Willem Dafoe",
+        "Mathieu Amalric"
+      ],
+      "castInfo": [
+        {
+          "name": "Ralph Fiennes",
+          "character": "M. Gustave",
+          "photoPath": "/tJr9GcmGNHhLVVEH3i7QYbj6hBi.jpg"
+        },
+        {
+          "name": "F. Murray Abraham",
+          "character": "Mr. Moustafa",
+          "photoPath": "/p2RYVGdrcP0m70BkkiKcwyrDeim.jpg"
+        },
+        {
+          "name": "Tony Revolori",
+          "character": "Zero",
+          "photoPath": "/tSF6XmXDikrKZbFUeoDnafXxKjT.jpg"
+        },
+        {
+          "name": "Adrien Brody",
+          "character": "Dmitri",
+          "photoPath": "/1dBItgLFBNGEXnI48VvnnN2vFaX.jpg"
+        },
+        {
+          "name": "Willem Dafoe",
+          "character": "Jopling",
+          "photoPath": "/ui8e4sgZAwMPi3hzEO53jyBJF9B.jpg"
+        },
+        {
+          "name": "Mathieu Amalric",
+          "character": "Serge X.",
+          "photoPath": "/fMhfoTbjlXQy2Iojp7oYx49hLQl.jpg"
+        }
+      ],
+      "premise": null,
+      "note": null,
+      "tags": [
+        "comfort watch",
+        "date night"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:03:00.000Z",
+      "updatedAt": "2026-12-10T12:03:00.000Z"
+    },
+    {
+      "tmdbId": 129,
+      "mediaType": "movie",
+      "imdbId": "tt0245429",
+      "tvdbId": null,
+      "title": "Spirited Away",
+      "originalTitle": "千と千尋の神隠し",
+      "year": 2001,
+      "overviewEn": "A young girl, Chihiro, becomes trapped in a strange new world of spirits. When her parents undergo a mysterious transformation, she must call upon the courage she never knew she had to free her family.",
+      "overviewPl": "Chihiro jest kapryśną, upartą dziesięcioletnią dziewczynką, która uważa, że cały świat powinien spełniać jej zachcianki. Gdy rodzice oznajmiają jej, że trzeba będzie wyprowadzić się z domu, Chihiro jest z tego powodu zła i nie myśli tego ukrywać. Zabrnąwszy w tajemniczą ślepą uliczkę, rodzina staje nagle przed ogromnym czerwonym domem, do którego wnętrza prowadzi niekończący się tunel, rozwarty jak ogromne usta. Wkrótce okazuje się, że Chihiro i jej rodzice wtargnęli do świata zamieszkanego przez starożytnych bogów i magiczne stworzenia, świata, którym rządzi demoniczna czarownica, okrutna Yubaba.",
+      "posterPath": "/jUo8cNmU400WtZiJss45HNXlQ2e.jpg",
+      "genres": [
+        16,
+        10751,
+        14,
+        12
+      ],
+      "runtimeMin": 125,
+      "seasons": null,
+      "rating": 8.5,
+      "directors": [
+        "Hayao Miyazaki"
+      ],
+      "cast": [
+        "Rumi Hiiragi",
+        "Miyu Irino",
+        "Mari Natsuki",
+        "Takashi Naito",
+        "Yasuko Sawaguchi",
+        "Tatsuya Gashuin"
+      ],
+      "castInfo": [
+        {
+          "name": "Rumi Hiiragi",
+          "character": "Chihiro (voice)",
+          "photoPath": "/nTKM4GgfkrZvAOFL55uhEuckt7M.jpg"
+        },
+        {
+          "name": "Miyu Irino",
+          "character": "Haku (voice)",
+          "photoPath": "/8qEEhHUObNvGQr4e6eqLu5z4qTz.jpg"
+        },
+        {
+          "name": "Mari Natsuki",
+          "character": "Yubaba / Zeniba (voice)",
+          "photoPath": "/MIFzUc77Sx57FQOZsoiGWEbpH2.jpg"
+        },
+        {
+          "name": "Takashi Naito",
+          "character": "Father (voice)",
+          "photoPath": "/xwsm0ygjG79jLIogutwo6r64igy.jpg"
+        },
+        {
+          "name": "Yasuko Sawaguchi",
+          "character": "Mother (voice)",
+          "photoPath": "/rWspusb13VeJowmctnniXYYTcqq.jpg"
+        },
+        {
+          "name": "Tatsuya Gashuin",
+          "character": "Aogaeru (voice)",
+          "photoPath": "/fLqIdkShknsJmZy4EfBWuWyHN4C.jpg"
+        }
+      ],
+      "premise": null,
+      "note": "Ania's pick",
+      "tags": [
+        "animation",
+        "comfort watch",
+        "rewatch"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:04:00.000Z",
+      "updatedAt": "2026-12-10T12:04:00.000Z"
+    },
+    {
+      "tmdbId": 496243,
+      "mediaType": "movie",
+      "imdbId": "tt6751668",
+      "tvdbId": null,
+      "title": "Parasite",
+      "originalTitle": "기생충",
+      "year": 2019,
+      "overviewEn": "All unemployed, Ki-taek's family takes peculiar interest in the wealthy and glamorous Parks for their livelihood until they get entangled in an unexpected incident.",
+      "overviewPl": "Żywot rodziny pana Ki-taeka nie należy do najbardziej udanych. Rodzice z dwójką dorosłych dzieci żyją w nędzy, wszyscy są bezrobotni, a przyszłość rysuje się tylko w szarych barwach. Jednak pomimo niedoli, potrafią być ze sobą blisko, kochać się i trwać w zgodzie - nikt tu nie krzyczy w desperacji \"Jak żyć?!\". Pewnego dnia otrzymują prezent od losu, który przepełnia ich nadzieją oraz wizją stałego dochodu. Syn Ki-woo zostaje polecony przez kolegę, studenta prestiżowego uniwersytetu, na dobrze płatną posadę korepetytora. Chłopak udaje się na rozmowę kwalifikacyjną do domu rodziny Parków, żyjących w zupełnie innym świecie. Pan Park jest właścicielem międzynarodowej firmy z branży IT, ma też piękną żonę Yeon-kyo. Spotkanie dwóch jakże odmiennych rodzin prowadzi do ciągu tragikomicznych wydarzeń.",
+      "posterPath": "/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+      "genres": [
+        35,
+        53,
+        18
+      ],
+      "runtimeMin": 133,
+      "seasons": null,
+      "rating": 8.5,
+      "directors": [
+        "Bong Joon Ho"
+      ],
+      "cast": [
+        "Song Kang-ho",
+        "Lee Sun-kyun",
+        "Cho Yeo-jeong",
+        "Choi Woo-shik",
+        "Park So-dam",
+        "Lee Jung-eun"
+      ],
+      "castInfo": [
+        {
+          "name": "Song Kang-ho",
+          "character": "Kim Ki-taek",
+          "photoPath": "/kBM9UTPYXUA2RNk210DXhztLFns.jpg"
+        },
+        {
+          "name": "Lee Sun-kyun",
+          "character": "Park Dong-ik",
+          "photoPath": "/nHFBbSFohzOUOvMxPVwe3Es2nJw.jpg"
+        },
+        {
+          "name": "Cho Yeo-jeong",
+          "character": "Yeon-kyo",
+          "photoPath": "/5MgWM8pkUiYkj9MEaEpO0Ir1FD9.jpg"
+        },
+        {
+          "name": "Choi Woo-shik",
+          "character": "Ki-woo",
+          "photoPath": "/9mZ9DNopxpCLUjXd0rLd42TLamw.jpg"
+        },
+        {
+          "name": "Park So-dam",
+          "character": "Ki-jung",
+          "photoPath": "/fGVOikpvivopeATDy6ZzLdKYXDu.jpg"
+        },
+        {
+          "name": "Lee Jung-eun",
+          "character": "Moon-gwang",
+          "photoPath": "/4r3K47UpSmzZ5t9cyTRRqRl9rdz.jpg"
+        }
+      ],
+      "premise": null,
+      "note": null,
+      "tags": [
+        "subtitles",
+        "with friends"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:05:00.000Z",
+      "updatedAt": "2026-12-10T12:05:00.000Z"
+    },
+    {
+      "tmdbId": 76341,
+      "mediaType": "movie",
+      "imdbId": "tt1392190",
+      "tvdbId": null,
+      "title": "Mad Max: Fury Road",
+      "originalTitle": "Mad Max: Fury Road",
+      "year": 2015,
+      "overviewEn": "An apocalyptic story set in the furthest reaches of our planet, in a stark desert landscape where humanity is broken, and most everyone is crazed fighting for the necessities of life. Within this world exist two rebels on the run who just might be able to restore order.",
+      "overviewPl": "Prześladowany przez demony przeszłości Mad Max uważa, że najlepszym sposobem na przeżycie jest samotna wędrówka po świecie. Zostaje jednak wciągnięty do grupy uciekinierów przemierzających tereny spustoszone przez wojnę nuklearną w pojeździe zwanym War Rig, prowadzonym przez Imperatorkę Furiosę. Uciekają z Cytadeli sterroryzowanej przez Immortana Joe’ego, któremu odebrano coś wyjątkowego. Rozwścieczony watażka zwołuje wszystkie swoje bandy i wytrwale ściga buntowników, podczas gdy na drogach toczy się wysokooktanowa wojna.",
+      "posterPath": "/ulcAi4dKpAjHwYGS08vNyx9H6I9.jpg",
+      "genres": [
+        28,
+        12,
+        878
+      ],
+      "runtimeMin": 121,
+      "seasons": null,
+      "rating": 7.6,
+      "directors": [
+        "George Miller"
+      ],
+      "cast": [
+        "Tom Hardy",
+        "Charlize Theron",
+        "Nicholas Hoult",
+        "Hugh Keays-Byrne",
+        "Josh Helman",
+        "Nathan Jones"
+      ],
+      "castInfo": [
+        {
+          "name": "Tom Hardy",
+          "character": "Max Rockatansky",
+          "photoPath": "/d81K0RH8UX7tZj49tZaQhZ9ewH.jpg"
+        },
+        {
+          "name": "Charlize Theron",
+          "character": "Imperator Furiosa",
+          "photoPath": "/gd7ShD0yt4bsR2STeQ19KQ6hvXL.jpg"
+        },
+        {
+          "name": "Nicholas Hoult",
+          "character": "Nux",
+          "photoPath": "/pXm8GWTm9eIA8pUGOjvmYjlxamu.jpg"
+        },
+        {
+          "name": "Hugh Keays-Byrne",
+          "character": "Immortan Joe",
+          "photoPath": "/7XSPjKNwmyEPMnmoVSQ42ykMz6M.jpg"
+        },
+        {
+          "name": "Josh Helman",
+          "character": "Slit",
+          "photoPath": "/1thwLjrgvFv7ifjyVtTKQh23OCh.jpg"
+        },
+        {
+          "name": "Nathan Jones",
+          "character": "Rictus Erectus",
+          "photoPath": "/hlu4qYy9JGPxGn0wT8Ea6mTWR8R.jpg"
+        }
+      ],
+      "premise": null,
+      "note": null,
+      "tags": [
+        "big screen",
+        "with friends",
+        "rewatch"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:06:00.000Z",
+      "updatedAt": "2026-12-10T12:06:00.000Z"
+    },
+    {
+      "tmdbId": 157336,
+      "mediaType": "movie",
+      "imdbId": "tt0816692",
+      "tvdbId": null,
+      "title": "Interstellar",
+      "originalTitle": "Interstellar",
+      "year": 2014,
+      "overviewEn": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+      "overviewPl": "Ziemia w niedalekiej przyszłości. Planeta jest sukcesywnie niszczona przez klęski suszy, a ludziom grozi wyginięcie. Nieoczekiwanie naukowcy odkrywają możliwość podróżowania poza granice Układu Słonecznego. Grupa astronautów wyrusza w najważniejszą w dziejach ludzkości podróż – muszą znaleźć miejsce, gdzie nasz gatunek będzie mógł przetrwać. Na czele załogi staje Cooper, były pilot NASA, który obecnie zajmuje się uprawą roli.",
+      "posterPath": "/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg",
+      "genres": [
+        12,
+        18,
+        878
+      ],
+      "runtimeMin": 169,
+      "seasons": null,
+      "rating": 8.5,
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "cast": [
+        "Matthew McConaughey",
+        "Anne Hathaway",
+        "Michael Caine",
+        "Jessica Chastain",
+        "Casey Affleck",
+        "Wes Bentley"
+      ],
+      "castInfo": [
+        {
+          "name": "Matthew McConaughey",
+          "character": "Cooper",
+          "photoPath": "/lCySuYjhXix3FzQdS4oceDDrXKI.jpg"
+        },
+        {
+          "name": "Anne Hathaway",
+          "character": "Brand",
+          "photoPath": "/s6tflSD20MGz04ZR2R1lZvhmC4Y.jpg"
+        },
+        {
+          "name": "Michael Caine",
+          "character": "Professor Brand",
+          "photoPath": "/bVZRMlpjTAO2pJK6v90buFgVbSW.jpg"
+        },
+        {
+          "name": "Jessica Chastain",
+          "character": "Murph",
+          "photoPath": "/lodMzLKSdrPcBry6TdoDsMN3Vge.jpg"
+        },
+        {
+          "name": "Casey Affleck",
+          "character": "Tom",
+          "photoPath": "/304ilSygaCRWykoBWAL67TOw8g9.jpg"
+        },
+        {
+          "name": "Wes Bentley",
+          "character": "Doyle",
+          "photoPath": "/voD93lzFZrr9xfAggwFcPRBi84i.jpg"
+        }
+      ],
+      "premise": null,
+      "note": null,
+      "tags": [
+        "sci-fi",
+        "mind-bender",
+        "rewatch"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:07:00.000Z",
+      "updatedAt": "2026-12-10T12:07:00.000Z"
+    },
+    {
+      "tmdbId": 545611,
+      "mediaType": "movie",
+      "imdbId": "tt6710474",
+      "tvdbId": null,
+      "title": "Everything Everywhere All at Once",
+      "originalTitle": "Everything Everywhere All at Once",
+      "year": 2022,
+      "overviewEn": "An aging Chinese immigrant is swept up in an insane adventure, where she alone can save what's important to her by connecting with the lives she could have led in other universes.",
+      "overviewPl": "Evelyn Wang, borykająca się z trudami codzienności mama w średnim wieku, natrafia na klucz do „multiwersum”: sieci przecinających się ze sobą światów, gdzie może zbadać wszystkie drogi życiowe, którymi nie poszła: począwszy od gwiazdy filmowej do uznanego szefa kuchni Teppanyaki. Kiedy pojawiają się mroczne siły, Evelyn będzie musiała wykorzystać wszystko co ma i wszystko czym kiedyś mogła być, aby ocalić to, co jest dla niej najważniejsze: jej rodzinę.",
+      "posterPath": "/u68AjlvlutfEIcpmbYpKcdi09ut.jpg",
+      "genres": [
+        28,
+        12,
+        878
+      ],
+      "runtimeMin": 140,
+      "seasons": null,
+      "rating": 7.7,
+      "directors": [
+        "Daniel Scheinert",
+        "Daniel Kwan"
+      ],
+      "cast": [
+        "Michelle Yeoh",
+        "Stephanie Hsu",
+        "Ke Huy Quan",
+        "James Hong",
+        "Jamie Lee Curtis",
+        "Tallie Medel"
+      ],
+      "castInfo": [
+        {
+          "name": "Michelle Yeoh",
+          "character": "Evelyn Wang",
+          "photoPath": "/klATAW2KEfV2Glm5uhWAhJWt2ip.jpg"
+        },
+        {
+          "name": "Stephanie Hsu",
+          "character": "Joy Wang / Jobu Tupaki",
+          "photoPath": "/8gb3lfIHKQAGOQyeC4ynQPsCiHr.jpg"
+        },
+        {
+          "name": "Ke Huy Quan",
+          "character": "Waymond Wang",
+          "photoPath": "/iestHyn7PLuVowj5Jaa1SGPboQ4.jpg"
+        },
+        {
+          "name": "James Hong",
+          "character": "Gong Gong",
+          "photoPath": "/v3lfw5aHOy0paOCx6WHiSnwzbH0.jpg"
+        },
+        {
+          "name": "Jamie Lee Curtis",
+          "character": "Deirdre Beaubeirdre",
+          "photoPath": "/eWKubKAAssRzmFwCZKh1mdYqGCH.jpg"
+        },
+        {
+          "name": "Tallie Medel",
+          "character": "Becky Sregor",
+          "photoPath": "/uPpO4A56hRcJZRZYXrUxNdBZxUc.jpg"
+        }
+      ],
+      "premise": null,
+      "note": null,
+      "tags": [
+        "mind-bender",
+        "with friends"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:08:00.000Z",
+      "updatedAt": "2026-12-10T12:08:00.000Z"
+    },
+    {
+      "tmdbId": 313369,
+      "mediaType": "movie",
+      "imdbId": "tt3783958",
+      "tvdbId": null,
+      "title": "La La Land",
+      "originalTitle": "La La Land",
+      "year": 2016,
+      "overviewEn": "Mia, an aspiring actress, serves lattes to movie stars in between auditions and Sebastian, a jazz musician, scrapes by playing cocktail party gigs in dingy bars, but as success mounts they are faced with decisions that begin to fray the fragile fabric of their love affair, and the dreams they worked so hard to maintain in each other threaten to rip them apart.",
+      "overviewPl": "Mia jest początkującą aktorką, która w oczekiwaniu na szansę pracuje jako kelnerka. Sebastian to muzyk jazzowy, który zamiast nagrywać płyty, gra do kotleta w podrzędnej knajpce. Gdy drogi tych dwojga przetną się, połączy ich wspólne pragnienie, by zacząć wreszcie robić to co kochają. Miłość dodaje im sił, ale gdy kariery zaczynają się wreszcie układać, coraz mniej jest czasu i sił dla siebie nawzajem. Czy uda im się ocalić uczucie, nie rezygnując z marzeń?",
+      "posterPath": "/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg",
+      "genres": [
+        35,
+        18,
+        10749
+      ],
+      "runtimeMin": 129,
+      "seasons": null,
+      "rating": 7.9,
+      "directors": [
+        "Damien Chazelle"
+      ],
+      "cast": [
+        "Ryan Gosling",
+        "Emma Stone",
+        "John Legend",
+        "Rosemarie DeWitt",
+        "Finn Wittrock",
+        "Callie Hernandez"
+      ],
+      "castInfo": [
+        {
+          "name": "Ryan Gosling",
+          "character": "Sebastian",
+          "photoPath": "/9VNFtyuhEe1yx2uG5ZIjF4EFbLS.jpg"
+        },
+        {
+          "name": "Emma Stone",
+          "character": "Mia",
+          "photoPath": "/mstXxlDqhoK0s0molsNpskJ1wLH.jpg"
+        },
+        {
+          "name": "John Legend",
+          "character": "Keith",
+          "photoPath": "/cCv0YBy2YFFWp9h3kvNPmwWwrCD.jpg"
+        },
+        {
+          "name": "Rosemarie DeWitt",
+          "character": "Laura",
+          "photoPath": "/44sxIdGtYN24R14OmnZbCpcd8J8.jpg"
+        },
+        {
+          "name": "Finn Wittrock",
+          "character": "Greg",
+          "photoPath": "/gwGMGTmli0uBF7eAhhXePWhYNFJ.jpg"
+        },
+        {
+          "name": "Callie Hernandez",
+          "character": "Tracy",
+          "photoPath": "/doMXlhTAYCy8gH43yYA6m9ymxhd.jpg"
+        }
+      ],
+      "premise": null,
+      "note": null,
+      "tags": [
+        "date night",
+        "rewatch"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:09:00.000Z",
+      "updatedAt": "2026-12-10T12:09:00.000Z"
+    },
+    {
+      "tmdbId": 792307,
+      "mediaType": "movie",
+      "imdbId": "tt14230458",
+      "tvdbId": null,
+      "title": "Poor Things",
+      "originalTitle": "Poor Things",
+      "year": 2023,
+      "overviewEn": "Brought back to life by an unorthodox scientist, a young woman runs off with a lawyer on a whirlwind adventure across the continents. Free from the prejudices of her times, she grows steadfast in her purpose to stand for equality and liberation.",
+      "overviewPl": "\"Biedne istoty\" w reżyserii Yorgosa Lanthimosa to niesamowita opowieść o ewolucji Belli Baxter (Emma Stone), młodej kobiety, która zostaje przywrócona do życia przez genialnego i niekonwencjonalnego naukowca, doktora Godwina Baxtera (Willem Dafoe). Pod jego opieką Bella chętnie uczy się wszystkiego od nowa, ale chce też doświadczyć pełni życia. W poszukiwaniu nowych doznań wyrusza w burzliwą i pełną przygód podróż przez kontynenty w towarzystwie sprytnego i rozpustnego prawnika, Duncana Wedderburna (Mark Ruffalo). Wolna od uprzedzeń swoich czasów, Bella z determinacją dąży do celu, jakim jest walka o równość i niezależność.",
+      "posterPath": "/kCGlIMHnOm8JPXq3rXM6c5wMxcT.jpg",
+      "genres": [
+        878,
+        10749,
+        35
+      ],
+      "runtimeMin": 141,
+      "seasons": null,
+      "rating": 7.6,
+      "directors": [
+        "Yorgos Lanthimos"
+      ],
+      "cast": [
+        "Emma Stone",
+        "Mark Ruffalo",
+        "Willem Dafoe",
+        "Ramy Youssef",
+        "Christopher Abbott",
+        "Suzy Bemba"
+      ],
+      "castInfo": [
+        {
+          "name": "Emma Stone",
+          "character": "Bella Baxter",
+          "photoPath": "/mstXxlDqhoK0s0molsNpskJ1wLH.jpg"
+        },
+        {
+          "name": "Mark Ruffalo",
+          "character": "Duncan Wedderburn",
+          "photoPath": "/iYzEb3Aaz294F9QwXjqwNfXjLiG.jpg"
+        },
+        {
+          "name": "Willem Dafoe",
+          "character": "Godwin Baxter",
+          "photoPath": "/ui8e4sgZAwMPi3hzEO53jyBJF9B.jpg"
+        },
+        {
+          "name": "Ramy Youssef",
+          "character": "Max McCandles",
+          "photoPath": "/uLQWOoq11TKqnLfJBu90aKEGj8O.jpg"
+        },
+        {
+          "name": "Christopher Abbott",
+          "character": "Alfie Blessington",
+          "photoPath": "/bE7zzh60RXydH3p632ZZSmsTlcn.jpg"
+        },
+        {
+          "name": "Suzy Bemba",
+          "character": "Toinette",
+          "photoPath": "/2dDKt6umajgmpzMwn92Ch9KSQjN.jpg"
+        }
+      ],
+      "premise": null,
+      "note": null,
+      "tags": [
+        "date night"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:10:00.000Z",
+      "updatedAt": "2026-12-10T12:10:00.000Z"
+    },
+    {
+      "tmdbId": 666277,
+      "mediaType": "movie",
+      "imdbId": "tt13238346",
+      "tvdbId": null,
+      "title": "Past Lives",
+      "originalTitle": "Past Lives",
+      "year": 2023,
+      "overviewEn": "After decades apart, childhood friends Nora and Hae Sung are reunited in New York for one fateful weekend as they confront notions of destiny, love, and the choices that make a life.",
+      "overviewPl": "Przyjaciele z dzieciństwa po 20 latach spędzają wspólnie jeden tydzień.",
+      "posterPath": "/k3waqVXSnvCZWfJYNtdamTgTtTA.jpg",
+      "genres": [
+        18,
+        10749
+      ],
+      "runtimeMin": 106,
+      "seasons": null,
+      "rating": 7.7,
+      "directors": [
+        "Celine Song"
+      ],
+      "cast": [
+        "Greta Lee",
+        "Teo Yoo",
+        "John Magaro",
+        "Moon Seung-ah",
+        "Leem Seung-min",
+        "Yoon Ji-hye"
+      ],
+      "castInfo": [
+        {
+          "name": "Greta Lee",
+          "character": "Nora",
+          "photoPath": "/6SydTis4XUcovlwIGskT59JowLX.jpg"
+        },
+        {
+          "name": "Teo Yoo",
+          "character": "Hae Sung",
+          "photoPath": "/vuzKCKo2kIskjbDEcl2EMLv6uhO.jpg"
+        },
+        {
+          "name": "John Magaro",
+          "character": "Arthur",
+          "photoPath": "/ah4Jm4Lmrgab9xdHwRId80S4REd.jpg"
+        },
+        {
+          "name": "Moon Seung-ah",
+          "character": "Young Nora",
+          "photoPath": "/pMWmxsuKpOH7npeZNYCxJmZt993.jpg"
+        },
+        {
+          "name": "Leem Seung-min",
+          "character": "Young Hae Sung",
+          "photoPath": "/3UtRGgLaH5BQTAlXRHw3n0hl5zl.jpg"
+        },
+        {
+          "name": "Yoon Ji-hye",
+          "character": "Nora's Mom",
+          "photoPath": "/7zePMNGe149OzzsyVCdL0Mx1dT2.jpg"
+        }
+      ],
+      "premise": null,
+      "note": "a quiet one, for a Sunday evening",
+      "tags": [
+        "date night",
+        "subtitles"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:11:00.000Z",
+      "updatedAt": "2026-12-10T12:11:00.000Z"
+    },
+    {
+      "tmdbId": 94605,
+      "mediaType": "tv",
+      "imdbId": "tt11126994",
+      "tvdbId": 371028,
+      "title": "Arcane",
+      "originalTitle": "Arcane",
+      "year": 2021,
+      "overviewEn": "Amid the stark discord of twin cities Piltover and Zaun, two sisters fight on rival sides of a war between magic technologies and clashing convictions.",
+      "overviewPl": "Dwie siostry walczą po przeciwnych stronach w wojnie pomiędzy miastami Piltover i Zaun, gdzie ścierają się magiczne technologie i sprzeczne przekonania.",
+      "posterPath": "/87C0wecB8bHb1PsrKBI4kJiEkgV.jpg",
+      "genres": [
+        16,
+        10759,
+        10765
+      ],
+      "runtimeMin": null,
+      "seasons": 2,
+      "rating": 8.7,
+      "directors": [
+        "Christian Linke",
+        "Alex Yee"
+      ],
+      "cast": [
+        "Hailee Steinfeld",
+        "Ella Purnell"
+      ],
+      "castInfo": [
+        {
+          "name": "Hailee Steinfeld",
+          "character": "Vi (voice)",
+          "photoPath": "/dxSDWkiVaC6JYjrV3XRAZI7HOSS.jpg"
+        },
+        {
+          "name": "Ella Purnell",
+          "character": "Jinx (voice)",
+          "photoPath": "/jqrYg35GHuMGwGqEVUthqTLQnay.jpg"
+        }
+      ],
+      "premise": null,
+      "note": null,
+      "tags": [
+        "animation",
+        "short series"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:12:00.000Z",
+      "updatedAt": "2026-12-10T12:12:00.000Z"
+    },
+    {
+      "tmdbId": 95396,
+      "mediaType": "tv",
+      "imdbId": "tt11280740",
+      "tvdbId": 371980,
+      "title": "Severance",
+      "originalTitle": "Severance",
+      "year": 2022,
+      "overviewEn": "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives. When a mysterious colleague appears outside of work, it begins a journey to discover the truth about their jobs.",
+      "overviewPl": "Mark zarządza zespołem pracowników, których wspomnienia związane z pracą i życiem osobistym zostały rozdzielone w wyniku zabiegu. Gdy po pracy zjawia się w jego życiu tajemniczy kolega, Mark zaczyna stopniowo odkrywać prawdę na temat ich zawodów.",
+      "posterPath": "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
+      "genres": [
+        18,
+        9648,
+        10765
+      ],
+      "runtimeMin": null,
+      "seasons": 3,
+      "rating": 8.4,
+      "directors": [
+        "Dan Erickson"
+      ],
+      "cast": [
+        "Adam Scott",
+        "Britt Lower",
+        "Tramell Tillman",
+        "Zach Cherry",
+        "Patricia Arquette",
+        "Jen Tullock"
+      ],
+      "castInfo": [
+        {
+          "name": "Adam Scott",
+          "character": "Mark Scout",
+          "photoPath": "/6FAkJAUfGSXoUFTkhZNItvQgrmj.jpg"
+        },
+        {
+          "name": "Britt Lower",
+          "character": "Helly Riggs",
+          "photoPath": "/5XIcTMDSyj7hRICQAcnY9U83ujF.jpg"
+        },
+        {
+          "name": "Tramell Tillman",
+          "character": "Seth Milchick",
+          "photoPath": "/bEA15zMnkcXlRroYjKrFUWiiK7y.jpg"
+        },
+        {
+          "name": "Zach Cherry",
+          "character": "Dylan George",
+          "photoPath": "/fT3Wv8ef0Vn0daHWAObCp2Bd4Y.jpg"
+        },
+        {
+          "name": "Patricia Arquette",
+          "character": "Harmony Cobel",
+          "photoPath": "/jeThSouMatiuRiLkjDvSBLHpmq0.jpg"
+        },
+        {
+          "name": "Jen Tullock",
+          "character": "Devon Scout-Hale",
+          "photoPath": "/91vck8hZ1VZGV6PTcwFWEEdzGE0.jpg"
+        }
+      ],
+      "premise": null,
+      "note": "everyone at work keeps quoting it",
+      "tags": [
+        "mind-bender",
+        "sci-fi"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:13:00.000Z",
+      "updatedAt": "2026-12-10T12:13:00.000Z"
+    },
+    {
+      "tmdbId": 136315,
+      "mediaType": "tv",
+      "imdbId": "tt14452776",
+      "tvdbId": 403294,
+      "title": "The Bear",
+      "originalTitle": "The Bear",
+      "year": 2022,
+      "overviewEn": "Carmy, a young fine-dining chef, comes home to Chicago to run his family sandwich shop. As he fights to transform the shop and himself, he works alongside a rough-around-the-edges crew that ultimately reveal themselves as his chosen family.",
+      "overviewPl": "Carmy, młody szef kuchni, powraca do Chicago, aby poprowadzić rodzinny biznes – bar z kanapkami. Próbując odmienić losy baru i siebie samego, pracuje z nieokrzesaną ekipą, która w końcu okazuje się być jego rodziną z wyboru.",
+      "posterPath": "/eKfVzzEazSIjJMrw9ADa2x8ksLz.jpg",
+      "genres": [
+        18,
+        35
+      ],
+      "runtimeMin": null,
+      "seasons": 5,
+      "rating": 8.1,
+      "directors": [
+        "Christopher Storer"
+      ],
+      "cast": [
+        "Jeremy Allen White",
+        "Ebon Moss-Bachrach",
+        "Ayo Edebiri",
+        "Lionel Boyce",
+        "Abby Elliott",
+        "Matty Matheson"
+      ],
+      "castInfo": [
+        {
+          "name": "Jeremy Allen White",
+          "character": "Carmen 'Carmy' Berzatto",
+          "photoPath": "/zKk4vmDeUexdevtt6wm8WdMQ1TG.jpg"
+        },
+        {
+          "name": "Ebon Moss-Bachrach",
+          "character": "Richard 'Richie' Jerimovich",
+          "photoPath": "/xD8GVNayMpiTZxLfahy2DseYcQq.jpg"
+        },
+        {
+          "name": "Ayo Edebiri",
+          "character": "Sydney Adamu",
+          "photoPath": "/wrqYWaAmVPM2yueEEQUtMo6kCp2.jpg"
+        },
+        {
+          "name": "Lionel Boyce",
+          "character": "Marcus Brooks",
+          "photoPath": "/hpIxX5nkfA3pWCW8rYkEUCSBVyS.jpg"
+        },
+        {
+          "name": "Abby Elliott",
+          "character": "Natalie 'Sugar' Berzatto",
+          "photoPath": "/v7h08EsTce2pLHkZiaFe1QRuYbU.jpg"
+        },
+        {
+          "name": "Matty Matheson",
+          "character": "Neil Fak",
+          "photoPath": "/p1H19bBP5ePOxNpfOXIYpMgRfS7.jpg"
+        }
+      ],
+      "premise": null,
+      "note": null,
+      "tags": [
+        "short episodes"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:14:00.000Z",
+      "updatedAt": "2026-12-10T12:14:00.000Z"
+    },
+    {
+      "tmdbId": 87108,
+      "mediaType": "tv",
+      "imdbId": "tt7366338",
+      "tvdbId": 360893,
+      "title": "Chernobyl",
+      "originalTitle": "Chernobyl",
+      "year": 2019,
+      "overviewEn": "The true story of one of the worst man-made catastrophes in history: the catastrophic nuclear accident at Chernobyl. A tale of the brave men and women who sacrificed to save Europe from unimaginable disaster.",
+      "overviewPl": "Porywający mini serial HBO opowiadający przerażającą historię najgorszej w dziejach katastrofy, do której doprowadził człowiek - potężnego wybuchu z 1986 roku w czarnobylskiej elektrowni atomowej na terenie ówczesnego ZSRR. Serial przedstawia to, co się działo od porannej eksplozji, chaos, śmierć w następnych dniach, tygodniach i miesiącach...",
+      "posterPath": "/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
+      "genres": [
+        18
+      ],
+      "runtimeMin": null,
+      "seasons": 1,
+      "rating": 8.7,
+      "directors": [
+        "Craig Mazin"
+      ],
+      "cast": [
+        "Jared Harris",
+        "Stellan Skarsgård",
+        "Emily Watson",
+        "Paul Ritter",
+        "Jessie Buckley",
+        "Adam Nagaitis"
+      ],
+      "castInfo": [
+        {
+          "name": "Jared Harris",
+          "character": "Valery Legasov",
+          "photoPath": "/r9nIq0jPz1oBm4WwtlZhqlsX8p0.jpg"
+        },
+        {
+          "name": "Stellan Skarsgård",
+          "character": "Boris Shcherbina",
+          "photoPath": "/mW7xmtGV4y79kQGn0zkKVGDMAmw.jpg"
+        },
+        {
+          "name": "Emily Watson",
+          "character": "Ulana Khomyuk",
+          "photoPath": "/bd0qiJXHoLNpkCqABsh67AKRtjC.jpg"
+        },
+        {
+          "name": "Paul Ritter",
+          "character": "Anatoly Dyatlov",
+          "photoPath": "/hYRSjC5vxrIFZ5sx1rM6V4ZEI8G.jpg"
+        },
+        {
+          "name": "Jessie Buckley",
+          "character": "Lyudmilla Ignatenko",
+          "photoPath": "/uyi0mJEN3a8FzT5Tdpzy35ESACf.jpg"
+        },
+        {
+          "name": "Adam Nagaitis",
+          "character": "Vasily Ignatenko",
+          "photoPath": "/e05YxtScfLCI723ZFU6WOzLiJ6u.jpg"
+        }
+      ],
+      "premise": null,
+      "note": "heavy, not a Friday-night one",
+      "tags": [
+        "short series"
+      ],
+      "watchedAt": null,
+      "addedAt": "2026-12-10T12:15:00.000Z",
+      "updatedAt": "2026-12-10T12:15:00.000Z"
+    }
+  ]
+}

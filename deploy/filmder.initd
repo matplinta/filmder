@@ -1,0 +1,41 @@
+#!/sbin/openrc-run
+# Filmder as an OpenRC service, kept running by supervise-daemon.
+# Installed as /etc/init.d/filmder by deploy/install.sh; settings in /etc/filmder.env.
+
+name="Filmder"
+description="Filmder household watch-list web app"
+
+supervisor=supervise-daemon
+command=/usr/bin/node
+command_args="/opt/filmder/server/index.js"
+command_user="filmder:filmder"
+directory="/opt/filmder"
+output_log="/var/log/filmder.log"
+error_log="/var/log/filmder.log"
+
+# Lets the unprivileged filmder user listen on port 80 (and only this process gets it).
+capabilities="^cap_net_bind_service"
+
+# Restart after a crash, but give up if it keeps failing (for example a bad PORT).
+respawn_delay=2
+respawn_max=5
+respawn_period=60
+
+filmder_env="/etc/filmder.env"
+
+depend() {
+	need net
+}
+
+start_pre() {
+	checkpath --directory --owner filmder:filmder --mode 0750 /var/lib/filmder
+	checkpath --file --owner filmder:filmder --mode 0640 /var/log/filmder.log
+	if [ ! -r "$filmder_env" ]; then
+		eerror "$filmder_env is missing; run deploy/install.sh again or copy deploy/filmder.env.example"
+		return 1
+	fi
+	# Export every KEY=value line to the server process.
+	set -a
+	. "$filmder_env"
+	set +a
+}

@@ -1,0 +1,92 @@
+{
+  "id": 603,
+  "title": "The Matrix",
+  "original_title": "The Matrix",
+  "release_date": "1999-03-31",
+  "overview": "The Matrix tells the story of a computer hacker who joins a group of underground insurgents fighting the vast and powerful computers who now rule the earth.",
+  "poster_path": "/dXNAPwY7VrqMAo51EKhhCJfaGb5.jpg",
+  "runtime": 136,
+  "vote_average": 8.267,
+  "imdb_id": "tt0133093",
+  "genres": [
+    {
+      "id": 28,
+      "name": "Action"
+    },
+    {
+      "id": 878,
+      "name": "Science Fiction"
+    }
+  ],
+  "credits": {
+    "cast": [
+      {
+        "name": "Keanu Reeves",
+        "order": 0
+      },
+      {
+        "name": "Laurence Fishburne",
+        "order": 1
+      },
+      {
+        "name": "Carrie-Anne Moss",
+        "order": 2
+      },
+      {
+        "name": "Hugo Weaving",
+        "order": 3
+      },
+      {
+        "name": "Gloria Foster",
+        "order": 4
+      },
+      {
+        "name": "Joe Pantoliano",
+        "order": 5
+      },
+      {
+        "name": "Marcus Chong",
+        "order": 6
+      },
+      {
+        "name": "Julian Arahanga",
+        "order": 7
+      }
+    ],
+    "crew": [
+      {
+        "name": "Joel Silver",
+        "job": "Producer"
+      },
+      {
+        "name": "Lana Wachowski",
+        "job": "Director"
+      },
+      {
+        "name": "Lilly Wachowski",
+        "job": "Director"
+      }
+    ]
+  },
+  "external_ids": {
+    "imdb_id": "tt0133093"
+  },
+  "translations": {
+    "translations": [
+      {
+        "iso_3166_1": "DE",
+        "iso_639_1": "de",
+        "data": {
+          "overview": "Der Hacker Neo wird übers Internet von einer geheimnisvollen Untergrund-Organisation kontaktiert. Der Kopf der Gruppe – der gesuchte Terrorist Morpheus – weiht ihn in ein entsetzliches Geheimnis ein: Die Realität, wie wir sie erleben, ist nur eine Scheinwelt. In Wahrheit werden die Menschen längst von einer unheimlichen virtuellen Macht beherrscht – der „Matrix“, deren Agenten Neo bereits im Visier haben …"
+        }
+      },
+      {
+        "iso_3166_1": "PL",
+        "iso_639_1": "pl",
+        "data": {
+          "overview": "Thomas Anderson wiedzie podwójne życie - na co dzień pracuje w koncernie Meta Cortechs jako programista, prywatnie jest genialnym hackerem, działającym pod nickiem Neo. Pewnego dnia nawiązuje z nim kontakt tajemniczy Morfeusz - człowiek, który obiecuje mu odkryć prawdę o rzeczywistości, w jakiej żyją. Prawdę o Matriksie. Prawdę o dwóch światach: prawdziwym i wygenerowanym, który ma tylko \"udawać\" rzeczywistość. Neo początkowo wbrew sobie przystaje do grupy kierowanej przez Morfeusza, stopniowo jednak sam zaczyna dostrzegać, że ze światem, w którym żył dotychczas, jest coś nie tak. Że jego życiem cały czas ktoś kierował. Kolejne stopnie wtajemniczenia stawiają przed Neo nowe pytania. Który ze światów jest prawdziwy? Czym jest Matrix i komu służy? I jaką rolę w planie Morfeusza ma do spełnienia sam Neo?"
+        }
+      }
+    ]
+  }
+}

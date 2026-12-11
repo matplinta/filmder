@@ -1,0 +1,16 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+/build.json
+*.tgz
+
+# Local data and secrets
+data/
+.env
+
+# Editor, OS and tool folders
+.DS_Store
+.claude/
+.playwright-mcp/
+/.superpowers/
