@@ -21,7 +21,7 @@
   import Poster from './Poster.svelte';
   import Icon from './Icon.svelte';
   import { app, t } from '../lib/state.svelte.js';
-  import { cardSummary, cardSummaryLang, factsLine, titleLang } from '../lib/format.js';
+  import { cardSummary, cardSummaryLang, factsLine, cardRating, formatRating, titleLang } from '../lib/format.js';
   import { genreName } from '../lib/genres.js';
   import { splitTags } from '../lib/browse-nav.js';
 
@@ -32,7 +32,12 @@
 
   const titleId = $props.id();
   const year = $derived(Number.isInteger(item.year) ? item.year : null);
-  const facts = $derived(factsLine(item, app.lang, t));
+  const facts = $derived(factsLine(item, t));
+  // The IMDb rating when there is one, otherwise TMDB's score, as shown ("8,4" in Polish).
+  const rating = $derived.by(() => {
+    const value = cardRating(item);
+    return value === null ? null : formatRating(value, app.lang);
+  });
   const genres = $derived(item.genres.map((id) => genreName(id, app.lang)).filter(Boolean));
   const tags = $derived(splitTags(item.tags, MAX_TAGS));
   const summary = $derived(cardSummary(item, app.lang));
@@ -56,17 +61,17 @@
         {item.title}{#if year}{' '}<span class="year">{year}</span>{/if}
       </h2>
 
-      {#if facts.length}
+      {#if facts.length || rating}
         <p class="facts">
           {#each facts as part, i (i)}
             {#if i > 0}<span class="sep" aria-hidden="true">·</span>{/if}
-            {#if part.startsWith('★')}
-              <!-- Read as "Rating 8.4 out of 10", not a bare number. -->
-              <span class="rating"><span class="star" aria-hidden="true">★</span><span aria-hidden="true">{part.slice(1).trim()}</span><span class="sr-only">{t('facts.rating', { n: part.slice(1).trim() })}</span></span>
-            {:else}
-              <span>{part}</span>
-            {/if}
+            <span>{part}</span>
           {/each}
+          {#if rating}
+            {#if facts.length}<span class="sep" aria-hidden="true">·</span>{/if}
+            <!-- Read as "Rating 8.4 out of 10", not a bare number. -->
+            <span class="rating"><span class="star" aria-hidden="true">★</span><span aria-hidden="true">{rating}</span><span class="sr-only">{t('facts.rating', { n: rating })}</span></span>
+          {/if}
         </p>
       {/if}
 

@@ -1,7 +1,7 @@
 <!--
   The detail sheet: everything about one title. Large poster, title (in the sheet's heading),
-  original title when different, year and facts, a "watched" mark, genres, tags, the owner's note
-  and premise, the full overview, director or creator, the cast (up to six, with portraits and the
+  original title when different, year and facts, the ratings (IMDb, Rotten Tomatoes and TMDB:
+  Ratings), a "watched" mark, genres, tags, the owner's note and premise, the full overview, director or creator, the cast (up to six, with portraits and the
   characters they play: CastList), where to watch, links to TMDB and IMDb, and the actions: the Watched toggle and Edit (at the bottom), Find in Radarr or Sonarr,
   Fix match and Delete.
 
@@ -17,6 +17,7 @@
   import Poster from './Poster.svelte';
   import DetailWhereToWatch from './DetailWhereToWatch.svelte';
   import CastList from './CastList.svelte';
+  import Ratings from './Ratings.svelte';
   import { app, t, setWatched, removeItem } from '../lib/state.svelte.js';
   import { ui, itemById, closeItem, openEdit, openRematch } from '../lib/ui.svelte.js';
   import { factsLine, overviewFor, overviewLang, titleLang } from '../lib/format.js';
@@ -35,7 +36,7 @@
   const facts = $derived.by(() => {
     if (!shown) return [];
     const year = yearOf(shown);
-    return [...(year ? [String(year)] : []), ...factsLine(shown, app.lang, t)];
+    return [...(year ? [String(year)] : []), ...factsLine(shown, t)];
   });
   const watched = $derived(shown?.watchedAt != null);
   const watchedOn = $derived(shown ? watchedDate(shown, app.lang) : null);
@@ -96,9 +97,10 @@
         {#if original}<p class="original">{original}</p>{/if}
         {#if facts.length > 0}
           <p class="facts">
-            {#each facts as part, i (i)}{#if i > 0}{' · '}{/if}{#if part.startsWith('★')}<span class="star" aria-hidden="true">★</span><span aria-hidden="true">{part.slice(1)}</span><span class="sr-only">{t('facts.rating', { n: part.slice(1).trim() })}</span>{:else}{part}{/if}{/each}
+            {#each facts as part, i (i)}{#if i > 0}{' · '}{/if}{part}{/each}
           </p>
         {/if}
+        <Ratings item={shown} />
         {#if watched}
           <p class="watched">
             <span class="badge badge-success">
@@ -223,9 +225,6 @@
     color: var(--c-text-muted);
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
-  }
-  .star {
-    color: var(--c-star);
   }
   .watched {
     margin-top: var(--space-2);

@@ -17,6 +17,16 @@ export default {
   'detail.newTab': '(opens in a new tab)',
   'detail.unmatched': 'This title isn’t matched with TMDB, so there are no details or streaming information. Fix the match to fill them in.',
 
+  // The ratings under the facts: the visible names (the same in both languages) and what a
+  // screen reader says for each.
+  'detail.ratings': 'Ratings',
+  'detail.ratingImdb': 'IMDb',
+  'detail.ratingRt': 'Rotten Tomatoes',
+  'detail.ratingTmdb': 'TMDB',
+  'detail.ratingImdbLabel': 'IMDb rating {n} out of 10',
+  'detail.ratingRtLabel': 'Rotten Tomatoes {n} percent',
+  'detail.ratingTmdbLabel': 'TMDB rating {n} out of 10',
+
   // Where to watch.
   'detail.whereToWatch': 'Where to watch',
   'detail.stream': 'Stream',

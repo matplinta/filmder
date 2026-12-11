@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatRuntime, overviewFor, cardSummary, factsLine, initials, personInitials, formatBuild, overviewLang, cardSummaryLang, titleLang } from '../src/lib/format.js';
+import { formatRuntime, overviewFor, cardSummary, factsLine, formatRating, cardRating, ratingsRow, initials, personInitials, formatBuild, overviewLang, cardSummaryLang, titleLang } from '../src/lib/format.js';
 import { translate } from '../src/lib/i18n.js';
 
 const tEn = (key, params) => translate('en', key, params);
@@ -68,30 +68,86 @@ test('cardSummary / cardSummaryLang: the TMDB overview, the owner premise only w
 });
 
 test('factsLine omits missing facts and never contains "null", "NaN" or "undefined"', () => {
-  const film = { title: 'Anatomy of a Fall', mediaType: 'movie', runtimeMin: 151, seasons: null, rating: 7.6 };
-  assert.deepEqual(factsLine(film, 'en', tEn), ['Film', '2h 31m', '★ 7.6']);
-  assert.deepEqual(factsLine(film, 'pl', tPl), ['Film', '2h 31m', '★ 7,6']);
+  const film = { title: 'Anatomy of a Fall', mediaType: 'movie', runtimeMin: 151, seasons: null, rating: 7.6, imdbRating: 7.7 };
+  // Type and runtime or seasons only: the ratings are drawn separately (cardRating, ratingsRow).
+  assert.deepEqual(factsLine(film, tEn), ['Film', '2h 31m']);
+  assert.deepEqual(factsLine(film, tPl), ['Film', '2h 31m']);
 
   const series = { title: 'Severance', mediaType: 'tv', runtimeMin: null, seasons: 2, rating: 8.4 };
-  assert.deepEqual(factsLine(series, 'en', tEn), ['Series', '2 seasons', '★ 8.4']);
-  assert.deepEqual(factsLine(series, 'pl', tPl), ['Serial', '2 sezony', '★ 8,4']);
-  assert.deepEqual(factsLine({ ...series, seasons: 1 }, 'pl', tPl), ['Serial', '1 sezon', '★ 8,4']);
-  assert.deepEqual(factsLine({ ...series, seasons: 5 }, 'pl', tPl), ['Serial', '5 sezonów', '★ 8,4']);
-  assert.deepEqual(factsLine({ ...film, rating: 8 }, 'en', tEn), ['Film', '2h 31m', '★ 8.0']);
+  assert.deepEqual(factsLine(series, tEn), ['Series', '2 seasons']);
+  assert.deepEqual(factsLine(series, tPl), ['Serial', '2 sezony']);
+  assert.deepEqual(factsLine({ ...series, seasons: 1 }, tPl), ['Serial', '1 sezon']);
+  assert.deepEqual(factsLine({ ...series, seasons: 5 }, tPl), ['Serial', '5 sezonów']);
 
   // Only title + mediaType, as for an unmatched entry.
-  for (const [lang, t] of [['en', tEn], ['pl', tPl]]) {
+  for (const t of [tEn, tPl]) {
     for (const mediaType of ['movie', 'tv']) {
-      const parts = factsLine({ title: 'Something', mediaType }, lang, t);
+      const parts = factsLine({ title: 'Something', mediaType }, t);
       assert.equal(parts.length, 1);
-      assert.doesNotMatch(parts.join(' · '), /null|NaN|undefined/);
+      assert.doesNotMatch(parts.join(' · '), /null|NaN|undefined|★/);
     }
   }
   // Zero or broken values are absent, not printed.
   const sparse = { title: 'X', mediaType: 'movie', runtimeMin: 0, seasons: null, rating: 0 };
-  assert.deepEqual(factsLine(sparse, 'en', tEn), ['Film']);
+  assert.deepEqual(factsLine(sparse, tEn), ['Film']);
   const broken = { title: 'X', mediaType: 'tv', runtimeMin: null, seasons: Number.NaN, rating: null };
-  assert.deepEqual(factsLine(broken, 'en', tEn), ['Series']);
+  assert.deepEqual(factsLine(broken, tEn), ['Series']);
+});
+
+test('formatRating: one decimal, a decimal comma in Polish', () => {
+  assert.equal(formatRating(7.6, 'en'), '7.6');
+  assert.equal(formatRating(7.6, 'pl'), '7,6');
+  assert.equal(formatRating(8, 'en'), '8.0');
+  assert.equal(formatRating(8, 'pl'), '8,0');
+  assert.equal(formatRating(10, 'en'), '10.0');
+  assert.equal(formatRating(6.66, 'en'), '6.7');
+});
+
+test('cardRating: the IMDb rating, else TMDB\'s score, else null', () => {
+  assert.equal(cardRating({ imdbRating: 8.7, rating: 8.2 }), 8.7);
+  assert.equal(cardRating({ imdbRating: null, rating: 8.2 }), 8.2);
+  assert.equal(cardRating({ rating: 8.2 }), 8.2); // an older server: no imdbRating at all
+  assert.equal(cardRating({ imdbRating: 0, rating: 6.1 }), 6.1);
+  assert.equal(cardRating({ imdbRating: '8.7', rating: 6.1 }), 6.1);
+  assert.equal(cardRating({ imdbRating: Number.NaN, rating: 6.1 }), 6.1);
+  assert.equal(cardRating({ imdbRating: 11, rating: 6.1 }), 6.1);
+  assert.equal(cardRating({ imdbRating: 7.4 }), 7.4);
+  assert.equal(cardRating({ imdbRating: null, rating: 0 }), null);
+  assert.equal(cardRating({ imdbRating: -1, rating: null }), null);
+  assert.equal(cardRating({}), null);
+});
+
+test('ratingsRow: IMDb, Rotten Tomatoes, TMDB, only those that exist', () => {
+  const item = { imdbRating: 8.7, rtScore: 83, rating: 8.2 };
+  assert.deepEqual(ratingsRow(item, 'en'), [
+    { source: 'imdb', text: '8.7', value: '8.7' },
+    { source: 'rt', text: '83%', value: '83' },
+    { source: 'tmdb', text: '8.2', value: '8.2' },
+  ]);
+  assert.deepEqual(ratingsRow(item, 'pl'), [
+    { source: 'imdb', text: '8,7', value: '8,7' },
+    { source: 'rt', text: '83%', value: '83' },
+    { source: 'tmdb', text: '8,2', value: '8,2' },
+  ]);
+  // Always one decimal on the 0–10 scores.
+  assert.deepEqual(ratingsRow({ imdbRating: 8, rating: 7 }, 'en'), [
+    { source: 'imdb', text: '8.0', value: '8.0' },
+    { source: 'tmdb', text: '7.0', value: '7.0' },
+  ]);
+  // A series without a Rotten Tomatoes score; an older server without the new fields.
+  assert.deepEqual(ratingsRow({ imdbRating: 9.1, rtScore: null, rating: 8.6 }, 'en').map((r) => r.source), ['imdb', 'tmdb']);
+  assert.deepEqual(ratingsRow({ rating: 6.5 }, 'pl'), [{ source: 'tmdb', text: '6,5', value: '6,5' }]);
+  assert.deepEqual(ratingsRow({ rtScore: 100 }, 'en'), [{ source: 'rt', text: '100%', value: '100' }]);
+  // A genuine 0% is a score (rtScore is 0–100); a 0 on the 0–10 scales means no score.
+  assert.deepEqual(ratingsRow({ imdbRating: 0, rtScore: 0, rating: 0 }, 'en'), [{ source: 'rt', text: '0%', value: '0' }]);
+  // Wrong types and out-of-range values are dropped.
+  assert.deepEqual(ratingsRow({ imdbRating: '8.7', rtScore: '83%', rating: 'N/A' }, 'en'), []);
+  assert.deepEqual(ratingsRow({ imdbRating: 10.5, rtScore: 101, rating: -2 }, 'en'), []);
+  assert.deepEqual(ratingsRow({ imdbRating: Number.NaN, rtScore: Infinity, rating: null }, 'en'), []);
+  assert.deepEqual(ratingsRow({}, 'en'), []);
+  for (const row of [ratingsRow(item, 'en'), ratingsRow(item, 'pl')]) {
+    assert.doesNotMatch(JSON.stringify(row), /null|NaN|undefined/);
+  }
 });
 
 test('initials for the poster placeholder', () => {

@@ -79,14 +79,14 @@ export function cardSummary(item, lang) {
 }
 
 /**
- * The facts under a title, only those that exist: type, runtime (films) or seasons (series),
- * TMDB rating. e.g. ['Film', '2h 31m', '★ 7.6'] — join them with " · ".
+ * The facts under a title, only those that exist: type, and runtime (films) or seasons (series).
+ * e.g. ['Film', '2h 31m'] — join them with " · ". The ratings are drawn apart from these:
+ * cardRating() on the card, ratingsRow() in the detail sheet.
  * @param {Partial<Item>} item
- * @param {'pl'|'en'} lang  the rating uses a decimal comma in Polish
  * @param {(key: string, params?: object) => string} t
  * @returns {string[]}
  */
-export function factsLine(item, lang, t) {
+export function factsLine(item, t) {
   const parts = [];
   if (item.mediaType === 'movie' || item.mediaType === 'tv') parts.push(t(`type.${item.mediaType}`));
   if (item.mediaType === 'movie') {
@@ -95,11 +95,53 @@ export function factsLine(item, lang, t) {
   } else if (item.mediaType === 'tv' && Number.isInteger(item.seasons) && item.seasons > 0) {
     parts.push(t('facts.seasons', { n: item.seasons }));
   }
-  if (Number.isFinite(item.rating) && item.rating > 0) {
-    const rating = item.rating.toFixed(1);
-    parts.push(`★ ${lang === 'pl' ? rating.replace('.', ',') : rating}`);
-  }
   return parts;
+}
+
+/** A score out of 10 (IMDb, TMDB) when it is a number above 0 and at most 10; null otherwise. */
+const outOfTen = (value) => (Number.isFinite(value) && value > 0 && value <= 10 ? value : null);
+
+/** A Rotten Tomatoes score (0–100, whole) when it is a number in range; null otherwise. */
+const percent = (value) => (Number.isFinite(value) && value >= 0 && value <= 100 ? Math.round(value) : null);
+
+/**
+ * A score out of 10 as shown: always one decimal, a decimal comma in Polish. 8 → "8.0" / "8,0".
+ * @param {number} value
+ * @param {'pl'|'en'} lang
+ * @returns {string}
+ */
+export function formatRating(value, lang) {
+  const text = value.toFixed(1);
+  return lang === 'pl' ? text.replace('.', ',') : text;
+}
+
+/**
+ * The one rating the Browse card's star shows: the IMDb rating when the title has one, otherwise
+ * TMDB's score; null when there is neither.
+ * @param {Partial<Item>} item
+ * @returns {number|null}
+ */
+export function cardRating(item) {
+  return outOfTen(item.imdbRating) ?? outOfTen(item.rating);
+}
+
+/**
+ * The detail sheet's labelled ratings, only those that exist, in this order: IMDb, Rotten
+ * Tomatoes, TMDB. `text` is what is shown ("8.7", "83%"), `value` the number for the accessible
+ * name ("8.7", "83"); both with a decimal comma in Polish.
+ * @param {Partial<Item>} item
+ * @param {'pl'|'en'} lang
+ * @returns {{ source: 'imdb'|'rt'|'tmdb', text: string, value: string }[]}
+ */
+export function ratingsRow(item, lang) {
+  const row = [];
+  const imdb = outOfTen(item.imdbRating);
+  if (imdb !== null) row.push({ source: 'imdb', text: formatRating(imdb, lang), value: formatRating(imdb, lang) });
+  const rt = percent(item.rtScore);
+  if (rt !== null) row.push({ source: 'rt', text: `${rt}%`, value: String(rt) });
+  const tmdb = outOfTen(item.rating);
+  if (tmdb !== null) row.push({ source: 'tmdb', text: formatRating(tmdb, lang), value: formatRating(tmdb, lang) });
+  return row;
 }
 
 /**

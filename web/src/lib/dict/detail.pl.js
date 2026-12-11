@@ -16,6 +16,15 @@ export default {
   'detail.newTab': '(otwiera się w nowej karcie)',
   'detail.unmatched': 'Ten tytuł nie jest dopasowany do TMDB, więc nie ma szczegółów ani informacji o streamingu. Popraw dopasowanie, aby je uzupełnić.',
 
+  // Oceny pod faktami: widoczne nazwy (takie same w obu językach) i to, co czyta czytnik ekranu.
+  'detail.ratings': 'Oceny',
+  'detail.ratingImdb': 'IMDb',
+  'detail.ratingRt': 'Rotten Tomatoes',
+  'detail.ratingTmdb': 'TMDB',
+  'detail.ratingImdbLabel': 'Ocena IMDb {n} na 10',
+  'detail.ratingRtLabel': 'Rotten Tomatoes {n} procent',
+  'detail.ratingTmdbLabel': 'Ocena TMDB {n} na 10',
+
   // Gdzie obejrzeć.
   'detail.whereToWatch': 'Gdzie obejrzeć',
   'detail.stream': 'Streaming',
