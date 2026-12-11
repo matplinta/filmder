@@ -118,7 +118,7 @@ export function fakeTmdb({ metadata = {}, providers = PROVIDERS, search = {} } =
 }
 
 export const OMDB_KEY = 'test-omdb-key-app-2b8f';
-export const RATINGS = { imdbRating: 8.7, rtScore: 83 };
+export const RATINGS = { imdbRating: 8.7, rtScore: 83, rtUrl: 'https://www.rottentomatoes.com/m/matrix/' };
 
 /**
  * A stand-in for createOmdb(): ratings() records every call and answers with `answer(imdbId)`:

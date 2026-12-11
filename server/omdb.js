@@ -1,6 +1,8 @@
-// OMDb client: the IMDb rating and the Rotten Tomatoes critics score of a title, by its IMDb id.
+// OMDb client: the IMDb rating, the Rotten Tomatoes critics score and the Rotten Tomatoes page
+// address of a title, by its IMDb id (the address comes only with `tomatoes=true`).
 // The API key travels as the `apikey` query parameter, so neither the key nor the request address
 // ever appears in an error. See docs/superpowers/specs/2026-12-11-ratings-design.md.
+import { cleanRtUrl } from './items.js';
 
 const TIMEOUT_MS = 10_000;
 const IMDB_ID = /^tt\d{1,12}$/;
@@ -52,7 +54,8 @@ export function createOmdb({
     /**
      * @param {string} imdbId e.g. "tt0133093"
      * @param {{ timeoutMs?: number }} [options]
-     * @returns {Promise<{ imdbRating: number|null, rtScore: number|null }>} either may be null
+     * @returns {Promise<{ imdbRating: number|null, rtScore: number|null, rtUrl: string|null }>} any may
+     *   be null; rtUrl is `tomatoURL` when it is an https address on rottentomatoes.com (see cleanRtUrl)
      * @throws {OmdbError} not_configured, key_rejected, limit, not_found (also for an id that is
      *   not "tt" and digits, without asking), unavailable
      */
@@ -63,6 +66,7 @@ export function createOmdb({
       }
       const url = new URL(baseUrl);
       url.searchParams.set('i', imdbId);
+      url.searchParams.set('tomatoes', 'true'); // adds tomatoURL; the rest of the answer is the same
       url.searchParams.set('apikey', apiKey);
 
       let res;
@@ -89,7 +93,11 @@ export function createOmdb({
       // An answered "no": "Incorrect IMDb ID." for a malformed id, "Error getting data." for a
       // well-formed one OMDb does not have. Either way the title is not there to be had.
       if (body.Response === 'False') throw new OmdbError('not_found', 'OMDb has no such title');
-      return { imdbRating: imdbRating(body.imdbRating), rtScore: rtScore(body.Ratings) };
+      return {
+        imdbRating: imdbRating(body.imdbRating),
+        rtScore: rtScore(body.Ratings),
+        rtUrl: cleanRtUrl(body.tomatoURL),
+      };
     },
   };
 }

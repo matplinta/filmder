@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeTags, cleanText, cleanCastInfo, cleanRatings, validateItem, ValidationError } from '../items.js';
+import {
+  normalizeTags, cleanText, cleanCastInfo, cleanRatings, cleanRtUrl, MAX_RT_URL, validateItem, ValidationError,
+} from '../items.js';
 
 test('normalizeTags', () => {
   assert.deepEqual(normalizeTags([' Mind-bending ', 'mind-bending', '', 'pętla czasowa']), ['Mind-bending', 'pętla czasowa']);
@@ -83,10 +85,69 @@ test('a ratingsAt later than now is clamped to now, so it cannot hold off refres
 });
 
 test('validateItem: a title without an IMDb id never has ratings', () => {
-  const item = validateItem({ title: 'Kingsajz', mediaType: 'movie', imdbRating: 7, rtScore: 80, ratingsAt: '2026-12-11T10:00:00Z' });
-  assert.deepEqual([item.imdbRating, item.rtScore, item.ratingsAt], [null, null, null]);
-  const blank = validateItem({ title: 'X', mediaType: 'tv', imdbId: '  ', imdbRating: 7, ratingsAt: '2026-12-11T10:00:00Z' });
-  assert.deepEqual([blank.imdbRating, blank.ratingsAt], [null, null]);
+  const item = validateItem({
+    title: 'Kingsajz', mediaType: 'movie', imdbRating: 7, rtScore: 80,
+    rtUrl: 'https://www.rottentomatoes.com/m/kingsajz', ratingsAt: '2026-12-11T10:00:00Z',
+  });
+  assert.deepEqual([item.imdbRating, item.rtScore, item.rtUrl, item.ratingsAt], [null, null, null, null]);
+  const blank = validateItem({
+    title: 'X', mediaType: 'tv', imdbId: '  ', imdbRating: 7, rtUrl: 'https://www.rottentomatoes.com/m/x', ratingsAt: '2026-12-11T10:00:00Z',
+  });
+  assert.deepEqual([blank.imdbRating, blank.rtUrl, blank.ratingsAt], [null, null, null]);
+});
+
+// --- Rotten Tomatoes page address ---
+
+test('cleanRtUrl keeps an https address on rottentomatoes.com, as a normalised URL', () => {
+  for (const [input, expected] of [
+    ['https://www.rottentomatoes.com/m/matrix/', 'https://www.rottentomatoes.com/m/matrix/'],
+    ['https://www.rottentomatoes.com/m/dune_part_two', 'https://www.rottentomatoes.com/m/dune_part_two'],
+    ['https://rottentomatoes.com/tv/severance', 'https://rottentomatoes.com/tv/severance'],
+    ['  https://WWW.RottenTomatoes.com/m/matrix  ', 'https://www.rottentomatoes.com/m/matrix'],
+    ['https://www.rottentomatoes.com/m/am%C3%A9lie', 'https://www.rottentomatoes.com/m/am%C3%A9lie'],
+  ]) {
+    assert.equal(cleanRtUrl(input), expected, input);
+  }
+});
+
+test('cleanRtUrl: anything else is null', () => {
+  const long = `https://www.rottentomatoes.com/m/${'a'.repeat(300)}`;
+  for (const input of [
+    'N/A', '', '   ', null, undefined, 42, ['https://www.rottentomatoes.com/m/matrix'], {},
+    'http://www.rottentomatoes.com/m/matrix', // not https
+    'https://www.rottentomatoes.com.evil.example/m/matrix',
+    'https://evil.example/www.rottentomatoes.com/m/matrix',
+    'https://evilrottentomatoes.com/m/matrix',
+    'https://editorial.rottentomatoes.com/m/matrix',
+    'https://www.rottentomatoes.com@evil.example/m/matrix',
+    'https://user:pass@www.rottentomatoes.com/m/matrix',
+    'https://www.rottentomatoes.com:8443/m/matrix',
+    'javascript:alert(1)//www.rottentomatoes.com',
+    'data:text/html,https://www.rottentomatoes.com',
+    '//www.rottentomatoes.com/m/matrix',
+    '/m/matrix',
+    'www.rottentomatoes.com/m/matrix',
+    long,
+  ]) {
+    assert.equal(cleanRtUrl(input), null, JSON.stringify(input));
+  }
+  assert.ok(long.length > MAX_RT_URL);
+  const atLimit = `https://www.rottentomatoes.com/m/${'a'.repeat(MAX_RT_URL - 'https://www.rottentomatoes.com/m/'.length)}`;
+  assert.equal(cleanRtUrl(atLimit), atLimit, 'an address of exactly the limit is kept');
+});
+
+test('validateItem and cleanRatings clean rtUrl with the same rule', () => {
+  const base = { title: 'The Matrix', mediaType: 'movie', imdbId: 'tt0133093' };
+  assert.equal(validateItem(base).rtUrl, null);
+  assert.equal(validateItem({ ...base, rtUrl: 'https://www.rottentomatoes.com/m/matrix/' }).rtUrl, 'https://www.rottentomatoes.com/m/matrix/');
+  for (const rtUrl of ['N/A', 'http://www.rottentomatoes.com/m/matrix', 'https://evil.example/', 'javascript:alert(1)', 7]) {
+    assert.equal(validateItem({ ...base, rtUrl }).rtUrl, null, JSON.stringify(rtUrl));
+  }
+  assert.deepEqual(
+    cleanRatings({ imdbId: 'tt1', imdbRating: 7, rtScore: 70, rtUrl: 'https://www.rottentomatoes.com/m/x', ratingsAt: null }),
+    { imdbRating: 7, rtScore: 70, rtUrl: 'https://www.rottentomatoes.com/m/x', ratingsAt: null },
+  );
+  assert.equal(cleanRatings({ imdbId: 'tt1', rtUrl: 'https://evil.example/' }).rtUrl, null);
 });
 
 // --- Cast with roles and photos ---

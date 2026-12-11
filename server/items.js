@@ -17,8 +17,10 @@
  * @property {number|null} rating          TMDB vote average, one decimal
  * @property {number|null} imdbRating      IMDb rating 0–10, one decimal (from OMDb)
  * @property {number|null} rtScore         Rotten Tomatoes critics score, whole number 0–100 (from OMDb)
+ * @property {string|null} rtUrl           Rotten Tomatoes page address (from OMDb's tomatoURL): https on
+ *                                         www.rottentomatoes.com or rottentomatoes.com only
  * @property {string|null} ratingsAt       ISO timestamp of the last answered OMDb lookup; null = never asked.
- *                                         All three are null for a title without an imdbId.
+ *                                         All four are null for a title without an imdbId.
  * @property {string[]} directors          directors (films) or creators (series)
  * @property {string[]} cast               at most 6 names; exactly castInfo's names when it has entries
  * @property {CastMember[]|null} castInfo  null = not fetched yet (or no TMDB match); [] = nothing to show
@@ -121,20 +123,43 @@ function toTimestamp(input) {
   return Number.isNaN(ms) ? null : new Date(ms).toISOString();
 }
 
+/** The longest Rotten Tomatoes page address kept (real ones are well under 100 characters). */
+export const MAX_RT_URL = 300;
+const RT_HOSTS = new Set(['www.rottentomatoes.com', 'rottentomatoes.com']);
+
+/**
+ * A Rotten Tomatoes page address (OMDb's `tomatoURL`) as a normalised URL, or null: it must be an
+ * `https:` address on www.rottentomatoes.com or rottentomatoes.com, without user name, password
+ * or port, at most MAX_RT_URL characters. Anything else ("N/A", another host, http:, javascript:,
+ * not text) is null, so neither OMDb nor an imported backup can plant an arbitrary link.
+ * @returns {string|null}
+ */
+export function cleanRtUrl(input) {
+  if (typeof input !== 'string') return null;
+  const text = input.trim();
+  if (text === '' || text.length > MAX_RT_URL || !URL.canParse(text)) return null;
+  const url = new URL(text);
+  const ok = url.protocol === 'https:' && RT_HOSTS.has(url.hostname) && url.port === ''
+    && url.username === '' && url.password === '' && url.href.length <= MAX_RT_URL;
+  return ok ? url.href : null;
+}
+
 /**
  * The OMDb ratings of a title, cleaned: `imdbRating` 0–10 with one decimal, `rtScore` a whole
- * number 0–100, `ratingsAt` a timestamp no later than `now` (a later one, from a hand-edited
- * backup or a clock that was ahead, would hold off refreshes until then); anything else is null,
- * and all three are null when `imdbId` is (a title without an IMDb id never has them).
+ * number 0–100, `rtUrl` a Rotten Tomatoes page address (see cleanRtUrl), `ratingsAt` a timestamp
+ * no later than `now` (a later one, from a hand-edited backup or a clock that was ahead, would
+ * hold off refreshes until then); anything else is null, and all four are null when `imdbId` is
+ * (a title without an IMDb id never has them).
  * @param {{ now?: number }} [options] the clock, in ms (the real one by default)
- * @returns {{ imdbRating: number|null, rtScore: number|null, ratingsAt: string|null }}
+ * @returns {{ imdbRating: number|null, rtScore: number|null, rtUrl: string|null, ratingsAt: string|null }}
  */
-export function cleanRatings({ imdbId, imdbRating, rtScore, ratingsAt }, { now = Date.now() } = {}) {
-  if (cleanText(imdbId, 20) === null) return { imdbRating: null, rtScore: null, ratingsAt: null };
+export function cleanRatings({ imdbId, imdbRating, rtScore, rtUrl, ratingsAt }, { now = Date.now() } = {}) {
+  if (cleanText(imdbId, 20) === null) return { imdbRating: null, rtScore: null, rtUrl: null, ratingsAt: null };
   const at = toTimestamp(ratingsAt);
   return {
     imdbRating: toRating(imdbRating),
     rtScore: toInt(rtScore, INT_RANGES.rtScore),
+    rtUrl: cleanRtUrl(rtUrl),
     ratingsAt: at !== null && Date.parse(at) > now ? new Date(now).toISOString() : at,
   };
 }

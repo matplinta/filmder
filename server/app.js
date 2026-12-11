@@ -39,7 +39,7 @@ const RESOLVE_CANDIDATES = 5;
 const RETRY_DELAY_MS = 500;
 /** How long an add or re-match waits for OMDb's ratings before it goes on without them. */
 const RATINGS_TIMEOUT_MS = 4000;
-const NO_RATINGS = Object.freeze({ imdbRating: null, rtScore: null, ratingsAt: null });
+const NO_RATINGS = Object.freeze({ imdbRating: null, rtScore: null, rtUrl: null, ratingsAt: null });
 /**
  * After OMDb refuses (no key, key rejected, daily limit), adds and re-matches stop asking it for
  * an hour; after 3 failures or timeouts in a row, for 5 minutes. The ratings pass fills in what
@@ -218,19 +218,20 @@ export function createApp({
   let omdbPausedUntil = 0;
   let omdbUnavailableInARow = 0;
 
-  /** Ratings looked up just now (`imdbRating` and `rtScore` may be null), cleaned. */
-  function answered(imdbId, imdbRating, rtScore) {
+  /** Ratings looked up just now (`imdbRating`, `rtScore` and `rtUrl` may be null), cleaned. */
+  function answered(imdbId, { imdbRating, rtScore, rtUrl } = {}) {
     const at = now();
-    return cleanRatings({ imdbId, imdbRating, rtScore, ratingsAt: new Date(at).toISOString() }, { now: at });
+    return cleanRatings({ imdbId, imdbRating, rtScore, rtUrl, ratingsAt: new Date(at).toISOString() }, { now: at });
   }
 
   /**
-   * The IMDb rating and Rotten Tomatoes score for a title being added or re-matched: one OMDb
+   * The IMDb rating, Rotten Tomatoes score and address for a title being added or re-matched: one OMDb
    * lookup of at most `ratingsTimeoutMs`. A title without an IMDb id has none (NO_RATINGS).
    * Null when there is no fresh answer: OMDb is not configured, paused, or the lookup failed (the
    * caller decides what stays; the ratings pass picks the title up later). Never throws; a failure
    * logs one line, without the key or a URL. A title OMDb does not have counts as answered.
-   * @returns {Promise<{ imdbRating: number|null, rtScore: number|null, ratingsAt: string|null }|null>}
+   * @returns {Promise<{ imdbRating: number|null, rtScore: number|null, rtUrl: string|null,
+   *   ratingsAt: string|null }|null>}
    */
   async function lookupRatings(imdbId, c) {
     if (!imdbId) return { ...NO_RATINGS };
@@ -246,11 +247,11 @@ export function createApp({
     try {
       const answer = await Promise.race([asked, timeout]);
       omdbUnavailableInARow = 0;
-      return answered(imdbId, answer?.imdbRating, answer?.rtScore);
+      return answered(imdbId, answer ?? {});
     } catch (err) {
       if (err instanceof OmdbError && err.code === 'not_found') {
         omdbUnavailableInARow = 0;
-        return answered(imdbId, null, null);
+        return answered(imdbId);
       }
       let pauseMs = 0;
       if (err instanceof OmdbError && REFUSALS.has(err.code)) {
@@ -340,7 +341,7 @@ export function createApp({
     if (ratings === null) {
       const current = getItem(db, id);
       ratings = current && current.imdbId === metadata.imdbId
-        ? { imdbRating: current.imdbRating, rtScore: current.rtScore, ratingsAt: current.ratingsAt }
+        ? { imdbRating: current.imdbRating, rtScore: current.rtScore, rtUrl: current.rtUrl, ratingsAt: current.ratingsAt }
         : NO_RATINGS;
     }
     const item = updateItem(db, id, { ...metadata, ...ratings });

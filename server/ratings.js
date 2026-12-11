@@ -1,6 +1,6 @@
 // The ratings pass: titles with an IMDb id whose ratings were never looked up, or last looked up
-// more than 30 days ago, get their IMDb rating and Rotten Tomatoes score from OMDb in the
-// background. It runs after start-up, after an import and once a day (see index.js), with the
+// more than 30 days ago, get their IMDb rating, Rotten Tomatoes score and Rotten Tomatoes page
+// address from OMDb in the background. It runs after start-up, after an import and once a day (see index.js), with the
 // rules of pass.js; see docs/superpowers/specs/2026-12-11-ratings-design.md, "When OMDb is asked".
 import { cleanRatings } from './items.js';
 import { listRatingsDue, setRatings, stillDueForRatings } from './db.js';
@@ -67,10 +67,13 @@ export function createRatingsPass({ db, omdb, log = (line) => console.log(line),
     },
     stillDue: ({ id, imdbId }) => stillDueForRatings(db, { id, imdbId, before: cutoff }),
     lookup: ({ imdbId }) => omdb.ratings(imdbId),
-    store: ({ id, imdbId }, answer) => write(id, imdbId, { imdbRating: answer?.imdbRating, rtScore: answer?.rtScore }),
+    // An answer without an address stores null, so an address OMDb no longer gives does not linger.
+    store: ({ id, imdbId }, answer) => write(id, imdbId, {
+      imdbRating: answer?.imdbRating, rtScore: answer?.rtScore, rtUrl: answer?.rtUrl,
+    }),
     // OMDb has no such title ("Incorrect IMDb ID.", "Error getting data."): nothing to show, and
     // not asked again for 30 days.
-    storeNotFound: ({ id, imdbId }) => write(id, imdbId, { imdbRating: null, rtScore: null }),
+    storeNotFound: ({ id, imdbId }) => write(id, imdbId, { imdbRating: null, rtScore: null, rtUrl: null }),
     isNotFound: (err) => err instanceof OmdbError && err.code === 'not_found',
     isFatal: (err) => err instanceof OmdbError && FATAL_CODES.has(err.code),
     describeFailure: describeOmdbFailure,

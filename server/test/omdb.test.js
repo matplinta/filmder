@@ -33,11 +33,13 @@ async function rejectsWith(promise, code) {
   });
 }
 
-test('a film: IMDb rating and the Rotten Tomatoes score', async () => {
+test('a film: IMDb rating, the Rotten Tomatoes score and its page address', async () => {
   const { fetch, calls } = answer(fixture('omdb-movie-tt0133093'));
   const omdb = createOmdb({ apiKey: KEY, fetch });
 
-  assert.deepEqual(await omdb.ratings('tt0133093'), { imdbRating: 8.7, rtScore: 83 });
+  assert.deepEqual(await omdb.ratings('tt0133093'), {
+    imdbRating: 8.7, rtScore: 83, rtUrl: 'https://www.rottentomatoes.com/m/matrix/',
+  });
 
   assert.equal(calls.length, 1);
   const url = new URL(calls[0].url);
@@ -45,17 +47,40 @@ test('a film: IMDb rating and the Rotten Tomatoes score', async () => {
   assert.equal(url.pathname, '/');
   assert.equal(url.searchParams.get('i'), 'tt0133093');
   assert.equal(url.searchParams.get('apikey'), KEY);
+  assert.equal(url.searchParams.get('tomatoes'), 'true', 'asks for the Rotten Tomatoes address too');
   assert.ok(calls[0].init.signal instanceof AbortSignal, 'the request carries a timeout signal');
 });
 
-test('a series with only an IMDb rating', async () => {
+test('a series with only an IMDb rating (tomatoURL "N/A")', async () => {
   const { fetch } = answer(fixture('omdb-series-tt0944947'));
-  assert.deepEqual(await createOmdb({ apiKey: KEY, fetch }).ratings('tt0944947'), { imdbRating: 9.2, rtScore: null });
+  assert.deepEqual(await createOmdb({ apiKey: KEY, fetch }).ratings('tt0944947'), { imdbRating: 9.2, rtScore: null, rtUrl: null });
 });
 
 test('imdbRating "N/A" and an empty Ratings list give nulls', async () => {
   const { fetch } = answer(fixture('omdb-no-rating'));
-  assert.deepEqual(await createOmdb({ apiKey: KEY, fetch }).ratings('tt0000001'), { imdbRating: null, rtScore: null });
+  assert.deepEqual(await createOmdb({ apiKey: KEY, fetch }).ratings('tt0000001'), { imdbRating: null, rtScore: null, rtUrl: null });
+});
+
+test('tomatoURL is kept only as an https address on rottentomatoes.com', async () => {
+  const cases = [
+    ['https://www.rottentomatoes.com/m/dune_part_two', 'https://www.rottentomatoes.com/m/dune_part_two'],
+    ['https://rottentomatoes.com/m/matrix', 'https://rottentomatoes.com/m/matrix'],
+    ['N/A', null],
+    ['', null],
+    [undefined, null],
+    [null, null],
+    [42, null],
+    ['http://www.rottentomatoes.com/m/matrix', null],
+    ['https://evil.example/m/matrix', null],
+    ['https://www.rottentomatoes.com.evil.example/m/matrix', null],
+    ['javascript:alert(1)', null],
+    [`https://www.rottentomatoes.com/m/${'x'.repeat(400)}`, null],
+  ];
+  for (const [tomatoURL, expected] of cases) {
+    const { fetch } = answer({ Response: 'True', imdbRating: '8.0', tomatoURL });
+    const result = await createOmdb({ apiKey: KEY, fetch }).ratings('tt1');
+    assert.deepEqual(result, { imdbRating: 8, rtScore: null, rtUrl: expected }, JSON.stringify(tomatoURL));
+  }
 });
 
 test('odd answers are read defensively: anything unusable is null', async () => {
@@ -82,7 +107,7 @@ test('odd answers are read defensively: anything unusable is null', async () => 
   ];
   for (const [body, expected] of cases) {
     const { fetch } = answer(body);
-    assert.deepEqual(await createOmdb({ apiKey: KEY, fetch }).ratings('tt1'), expected, JSON.stringify(body));
+    assert.deepEqual(await createOmdb({ apiKey: KEY, fetch }).ratings('tt1'), { ...expected, rtUrl: null }, JSON.stringify(body));
   }
 });
 

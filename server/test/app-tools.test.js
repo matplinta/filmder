@@ -477,30 +477,32 @@ test('export carries the ratings; import keeps them per row, cleaned, and a row 
   const rated = await add(source.api, { tmdbId: 603, mediaType: 'movie' });
   const exported = (await source.api('GET', '/api/export')).body;
   assert.deepEqual(
-    [exported.items[0].imdbRating, exported.items[0].rtScore, exported.items[0].ratingsAt],
-    [rated.imdbRating, rated.rtScore, rated.ratingsAt],
+    [exported.items[0].imdbRating, exported.items[0].rtScore, exported.items[0].rtUrl, exported.items[0].ratingsAt],
+    [rated.imdbRating, rated.rtScore, rated.rtUrl, rated.ratingsAt],
   );
   assert.equal(rated.imdbRating, 8.7);
+  assert.equal(rated.rtUrl, 'https://www.rottentomatoes.com/m/matrix/');
 
   const omdb = fakeOmdb();
   const target = setup({ env: { TMDB_API_KEY: KEY, OMDB_API_KEY: OMDB_KEY }, omdb });
   const at = '2026-12-01T10:00:00.000Z';
+  const RT = 'https://www.rottentomatoes.com/m/rated';
   const rows = [
     { tmdbId: 10, mediaType: 'movie', title: 'Old backup', imdbId: 'tt10' },
-    { tmdbId: 11, mediaType: 'movie', title: 'Rated', imdbId: 'tt11', imdbRating: 7.5, rtScore: 91, ratingsAt: at },
+    { tmdbId: 11, mediaType: 'movie', title: 'Rated', imdbId: 'tt11', imdbRating: 7.5, rtScore: 91, rtUrl: RT, ratingsAt: at },
     { tmdbId: 12, mediaType: 'tv', title: 'Series', imdbId: 'tt12', imdbRating: '8.04', rtScore: null, ratingsAt: at },
-    { tmdbId: 13, mediaType: 'movie', title: 'Junk', imdbId: 'tt13', imdbRating: 12, rtScore: '83%', ratingsAt: 'never' },
-    { tmdbId: 14, mediaType: 'movie', title: 'No IMDb id', imdbRating: 7, rtScore: 70, ratingsAt: at },
+    { tmdbId: 13, mediaType: 'movie', title: 'Junk', imdbId: 'tt13', imdbRating: 12, rtScore: '83%', rtUrl: 'https://evil.example/', ratingsAt: 'never' },
+    { tmdbId: 14, mediaType: 'movie', title: 'No IMDb id', imdbRating: 7, rtScore: 70, rtUrl: RT, ratingsAt: at },
   ];
   const res = await target.api('POST', '/api/import', envelope(rows));
 
   assert.equal(res.status, 200, res.text);
-  assert.deepEqual(listItems(target.db).map((i) => [i.imdbRating, i.rtScore, i.ratingsAt]), [
-    [null, null, null],
-    [7.5, 91, at],
-    [8, null, at],
-    [null, null, null],
-    [null, null, null],
+  assert.deepEqual(listItems(target.db).map((i) => [i.imdbRating, i.rtScore, i.rtUrl, i.ratingsAt]), [
+    [null, null, null, null],
+    [7.5, 91, RT, at],
+    [8, null, null, at],
+    [null, null, null, null],
+    [null, null, null, null],
   ]);
   assert.deepEqual(omdb.calls, [], 'the import itself does not ask OMDb');
   assert.equal(target.imported.count, 1, 'the background passes are asked for, once');
@@ -508,4 +510,5 @@ test('export carries the ratings; import keeps them per row, cleaned, and a row 
   // An export of the imported list gives the same ratings back.
   const again = (await target.api('GET', '/api/export')).body.items;
   assert.deepEqual(again.map((i) => i.imdbRating), [null, 7.5, 8, null, null]);
+  assert.deepEqual(again.map((i) => i.rtUrl), [null, RT, null, null, null]);
 });

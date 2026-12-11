@@ -30,6 +30,7 @@ const COLUMNS = {
   imdbRating: 'imdb_rating',
   rtScore: 'rt_score',
   ratingsAt: 'ratings_at',
+  rtUrl: 'rt_url',
 };
 const FIELDS = Object.keys(COLUMNS);
 const ARRAY_FIELDS = new Set(['genres', 'directors', 'cast', 'tags']);
@@ -43,7 +44,7 @@ const q = (field) => `"${COLUMNS[field]}"`;
  * The newest database schema, for a new file; columns added by a migration step go at the end,
  * where ALTER TABLE puts them, so a new file and an updated one look the same. A database stores
  * its schema version in PRAGMA user_version; builds before versioning left it at 0 with the
- * version 1 schema (this one without "cast_info" and the three rating columns).
+ * version 1 schema (this one without "cast_info", the three rating columns and "rt_url").
  */
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS items (
@@ -73,7 +74,8 @@ CREATE TABLE IF NOT EXISTS items (
   "cast_info" TEXT,
   "imdb_rating" REAL,
   "rt_score" INTEGER,
-  "ratings_at" TEXT
+  "ratings_at" TEXT,
+  "rt_url" TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS items_tmdb ON items ("tmdb_id", "media_type");
 CREATE TABLE IF NOT EXISTS meta (
@@ -96,6 +98,13 @@ const MIGRATIONS = [
     ALTER TABLE items ADD COLUMN "imdb_rating" REAL;
     ALTER TABLE items ADD COLUMN "rt_score" INTEGER;
     ALTER TABLE items ADD COLUMN "ratings_at" TEXT;
+  `),
+  // 3 → 4 (0.4.0): the Rotten Tomatoes page address, NULL until OMDb gives it. Every title is made
+  // due for the ratings pass again, so titles asked before OMDb was asked for the address get it;
+  // the stored scores stay, so nothing disappears from the screen meanwhile.
+  (db) => db.exec(`
+    ALTER TABLE items ADD COLUMN "rt_url" TEXT;
+    UPDATE items SET "ratings_at" = NULL;
   `),
 ];
 
@@ -387,17 +396,18 @@ export function stillDueForRatings(db, { id, imdbId, before }) {
 }
 
 /**
- * Stores an OMDb answer for the ratings pass: exactly the three rating fields, only while the title
- * still has this IMDb id (it may have been deleted or re-matched meanwhile). Leaves updatedAt alone:
- * nobody changed the title.
- * @param {{ imdbId: string, imdbRating: number|null, rtScore: number|null, ratingsAt: string }} values cleaned already
+ * Stores an OMDb answer for the ratings pass: exactly the four rating fields (a missing value is
+ * stored as null), only while the title still has this IMDb id (it may have been deleted or
+ * re-matched meanwhile). Leaves updatedAt alone: nobody changed the title.
+ * @param {{ imdbId: string, imdbRating: number|null, rtScore: number|null, rtUrl: string|null,
+ *           ratingsAt: string }} values cleaned already
  * @returns {boolean} whether the title was written
  */
-export function setRatings(db, id, { imdbId, imdbRating, rtScore, ratingsAt }) {
+export function setRatings(db, id, { imdbId, imdbRating, rtScore, rtUrl, ratingsAt }) {
   if (typeof ratingsAt !== 'string') throw new TypeError('ratingsAt must be a timestamp');
-  const sql = `UPDATE items SET ${q('imdbRating')} = ?, ${q('rtScore')} = ?, ${q('ratingsAt')} = ?
+  const sql = `UPDATE items SET ${q('imdbRating')} = ?, ${q('rtScore')} = ?, ${q('rtUrl')} = ?, ${q('ratingsAt')} = ?
     WHERE id = ? AND "imdb_id" = ?`;
-  return db.prepare(sql).run(imdbRating ?? null, rtScore ?? null, ratingsAt, id, imdbId ?? null).changes > 0;
+  return db.prepare(sql).run(imdbRating ?? null, rtScore ?? null, rtUrl ?? null, ratingsAt, id, imdbId ?? null).changes > 0;
 }
 
 export function deleteItem(db, id) {

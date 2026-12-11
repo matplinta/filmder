@@ -17,7 +17,8 @@ const title = (n, over = {}) => validateItem({
   tmdbId: n, mediaType: 'movie', imdbId: `tt${n}`, title: `Title ${n}`, updatedAt: OLD, ...over,
 });
 
-const ratingsFor = (imdbId) => ({ imdbRating: Number(imdbId.slice(2)) % 10, rtScore: 50 });
+const rtUrlFor = (imdbId) => `https://www.rottentomatoes.com/m/title_${imdbId.slice(2)}`;
+const ratingsFor = (imdbId) => ({ imdbRating: Number(imdbId.slice(2)) % 10, rtScore: 50, rtUrl: rtUrlFor(imdbId) });
 
 /**
  * A stand-in for the OMDb client's ratings(). `answers[imdbId]` is an Error to throw, a function
@@ -71,8 +72,8 @@ test('asks for every title with an IMDb id that was never asked, one at a time, 
   assert.deepEqual(omdb.calls, ['tt1', 'tt4']);
   assert.deepEqual(sleeps, [250], 'a pause between two requests, none before the first');
   assert.deepEqual(summary, { total: 2, filled: 2, notFound: 0, skipped: 0, failed: 0, stoppedBy: null });
-  assert.deepEqual(getItem(db, a.id), { ...a, imdbRating: 1, rtScore: 50, ratingsAt: iso(NOW) });
-  assert.deepEqual(getItem(db, b.id), { ...b, imdbRating: 4, rtScore: 50, ratingsAt: iso(NOW) });
+  assert.deepEqual(getItem(db, a.id), { ...a, imdbRating: 1, rtScore: 50, rtUrl: rtUrlFor('tt1'), ratingsAt: iso(NOW) });
+  assert.deepEqual(getItem(db, b.id), { ...b, imdbRating: 4, rtScore: 50, rtUrl: rtUrlFor('tt4'), ratingsAt: iso(NOW) });
   assert.equal(getItem(db, a.id).updatedAt, OLD, 'updatedAt unchanged');
   for (const item of [custom, noImdb, fresh]) assert.deepEqual(getItem(db, item.id), item);
   assert.deepEqual(logs, ['Ratings from OMDb: 2 of 2 titles updated']);
@@ -131,6 +132,34 @@ test('an answer is stored as found: either value may be null, and a refresh repl
   assert.deepEqual(ratingsOf(getItem(db, stale.id)), [null, 99, iso(NOW)]);
 });
 
+test('the Rotten Tomatoes address is stored with the scores; an answer without one, or "no such title", clears an old one', async () => {
+  const db = openDb(':memory:');
+  const OLD_URL = 'https://www.rottentomatoes.com/m/old_address';
+  const stale = { imdbRating: 5, rtScore: 40, rtUrl: OLD_URL, ratingsAt: iso(NOW - 60 * DAY) };
+  const found = insertItem(db, title(1, stale));
+  const gone = insertItem(db, title(2, stale));
+  const unknown = insertItem(db, title(3, stale));
+  const junk = insertItem(db, title(4));
+  // Ratings stored before the address existed (as left by the update to schema 4): due again.
+  const migrated = insertItem(db, title(5, { imdbRating: 7.1, rtScore: 66 }));
+  const omdb = fakeOmdb({
+    tt1: { imdbRating: 8.7, rtScore: 83, rtUrl: 'https://www.rottentomatoes.com/m/matrix/' },
+    tt2: { imdbRating: 9.2, rtScore: null, rtUrl: null },
+    tt3: new OmdbError('not_found', 'OMDb has no such title'),
+    tt4: { imdbRating: 6, rtScore: 60, rtUrl: 'https://evil.example/m/x' },
+  });
+  await setup({ db, omdb }).pass.request();
+
+  const rt = (item) => getItem(db, item.id).rtUrl;
+  assert.equal(rt(found), 'https://www.rottentomatoes.com/m/matrix/');
+  assert.equal(rt(gone), null);
+  assert.equal(rt(unknown), null);
+  assert.equal(rt(junk), null, 'cleaned: only an https address on rottentomatoes.com');
+  assert.deepEqual(ratingsOf(getItem(db, junk.id)), [6, 60, iso(NOW)]);
+  assert.equal(rt(migrated), rtUrlFor('tt5'));
+  assert.equal(getItem(db, migrated.id).ratingsAt, iso(NOW));
+});
+
 test('an answer is cleaned like any stored rating before it is written', async () => {
   const db = openDb(':memory:');
   const a = insertItem(db, title(1));
@@ -166,7 +195,7 @@ test('titles OMDb does not have ("Error getting data.") count as asked; the pass
     const id = new URL(url).searchParams.get('i');
     calls.push(id);
     const body = id === 'tt4'
-      ? { Response: 'True', imdbRating: '7.9', Ratings: [{ Source: 'Rotten Tomatoes', Value: '88%' }] }
+      ? { Response: 'True', imdbRating: '7.9', Ratings: [{ Source: 'Rotten Tomatoes', Value: '88%' }], tomatoURL: 'https://www.rottentomatoes.com/m/known' }
       : { Response: 'False', Error: 'Error getting data.' };
     return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   };
@@ -178,6 +207,7 @@ test('titles OMDb does not have ("Error getting data.") count as asked; the pass
   assert.deepEqual(calls, ['tt9999991', 'tt9999992', 'tt9999993', 'tt4']);
   for (const item of missing) assert.deepEqual(ratingsOf(getItem(db, item.id)), [null, null, iso(NOW)]);
   assert.deepEqual(ratingsOf(getItem(db, known.id)), [7.9, 88, iso(NOW)]);
+  assert.equal(getItem(db, known.id).rtUrl, 'https://www.rottentomatoes.com/m/known');
   assert.deepEqual(logs, ['Ratings from OMDb: 1 of 4 titles updated, 3 unknown to OMDb']);
 
   clock.now = NOW + DAY;
