@@ -12,9 +12,9 @@ const NOW = Date.parse('2026-06-01T12:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
 const iso = (ms) => new Date(ms).toISOString();
 
-/** A title with an IMDb id (tt<n>) and no ratings yet. */
+/** A title with an IMDb id (tt<n>) and no ratings yet (rtUrl null: as stored since 0.4.0). */
 const title = (n, over = {}) => validateItem({
-  tmdbId: n, mediaType: 'movie', imdbId: `tt${n}`, title: `Title ${n}`, updatedAt: OLD, ...over,
+  tmdbId: n, mediaType: 'movie', imdbId: `tt${n}`, title: `Title ${n}`, updatedAt: OLD, rtUrl: null, ...over,
 });
 
 const rtUrlFor = (imdbId) => `https://www.rottentomatoes.com/m/title_${imdbId.slice(2)}`;
@@ -140,8 +140,9 @@ test('the Rotten Tomatoes address is stored with the scores; an answer without o
   const gone = insertItem(db, title(2, stale));
   const unknown = insertItem(db, title(3, stale));
   const junk = insertItem(db, title(4));
-  // Ratings stored before the address existed (as left by the update to schema 4): due again.
-  const migrated = insertItem(db, title(5, { imdbRating: 7.1, rtScore: 66 }));
+  // Ratings from before the address existed (a 0.3.0 backup: no rtUrl key): kept, but due again.
+  const migrated = insertItem(db, title(5, { imdbRating: 7.1, rtScore: 66, rtUrl: undefined, ratingsAt: iso(NOW - DAY) }));
+  assert.deepEqual(ratingsOf(migrated), [7.1, 66, null]);
   const omdb = fakeOmdb({
     tt1: { imdbRating: 8.7, rtScore: 83, rtUrl: 'https://www.rottentomatoes.com/m/matrix/' },
     tt2: { imdbRating: 9.2, rtScore: null, rtUrl: null },

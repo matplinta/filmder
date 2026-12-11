@@ -964,7 +964,11 @@ test('restore keeps the ratings as sent, cleaned, without asking OMDb', async ()
   await api('DELETE', `/api/items/${item.id}`);
 
   const before04 = await api('POST', '/api/items/restore', { item: { ...item, rtUrl: undefined } });
-  assert.deepEqual(ratingsOf(before04.body.item), { ...ratingsOf(item), rtUrl: null }, 'an item from before 0.4.0');
+  assert.deepEqual(
+    ratingsOf(before04.body.item),
+    { ...ratingsOf(item), rtUrl: null, ratingsAt: null },
+    'an item from before 0.4.0 keeps its scores and is due for the ratings pass again',
+  );
 });
 
 test('PATCH cannot set the ratings', async () => {

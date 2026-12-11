@@ -50,8 +50,9 @@ export function createRatingsPass({ db, omdb, log = (line) => console.log(line),
   let cutoff = null;
   const write = (id, imdbId, values) => {
     const at = now();
+    // A missing address is "asked, none" (null), so ratingsAt stands (see cleanRatings).
     return setRatings(db, id, {
-      imdbId, ...cleanRatings({ imdbId, ...values, ratingsAt: new Date(at).toISOString() }, { now: at }),
+      imdbId, ...cleanRatings({ imdbId, ...values, rtUrl: values.rtUrl ?? null, ratingsAt: new Date(at).toISOString() }, { now: at }),
     });
   };
 

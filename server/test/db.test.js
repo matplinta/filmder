@@ -719,7 +719,7 @@ test('the ratings round-trip through insert, get, list and update, nulls include
 test('listRatingsDue: titles with an IMDb id, never asked first (by id), then asked before the cutoff, oldest first', () => {
   const db = openDb(':memory:');
   const cutoff = '2026-11-11T00:00:00.000Z';
-  const at = (ratingsAt, n) => sample({ tmdbId: n, imdbId: `tt${n}`, imdbRating: 7, ratingsAt });
+  const at = (ratingsAt, n) => sample({ tmdbId: n, imdbId: `tt${n}`, imdbRating: 7, rtUrl: null, ratingsAt });
   const fresh = insertItem(db, at('2026-12-01T00:00:00.000Z', 1));
   const older = insertItem(db, at('2026-10-01T00:00:00.000Z', 2));
   const never = insertItem(db, sample({ tmdbId: 3, imdbId: 'tt3' }));

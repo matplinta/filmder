@@ -128,10 +128,12 @@ export const MAX_RT_URL = 300;
 const RT_HOSTS = new Set(['www.rottentomatoes.com', 'rottentomatoes.com']);
 
 /**
- * A Rotten Tomatoes page address (OMDb's `tomatoURL`) as a normalised URL, or null: it must be an
- * `https:` address on www.rottentomatoes.com or rottentomatoes.com, without user name, password
- * or port, at most MAX_RT_URL characters. Anything else ("N/A", another host, http:, javascript:,
- * not text) is null, so neither OMDb nor an imported backup can plant an arbitrary link.
+ * A Rotten Tomatoes page address (OMDb's `tomatoURL`) as a normalised `https:` URL, or null.
+ * It must be an `http:` or `https:` address (older OMDb data may carry http) on exactly
+ * www.rottentomatoes.com or rottentomatoes.com, without user name, password or a port other than
+ * the scheme's default, at most MAX_RT_URL characters as given and as returned; http is upgraded
+ * to https, so only https is ever stored. Anything else ("N/A", another host, javascript:, not
+ * text) is null, so neither OMDb nor an imported backup can plant an arbitrary link.
  * @returns {string|null}
  */
 export function cleanRtUrl(input) {
@@ -139,9 +141,11 @@ export function cleanRtUrl(input) {
   const text = input.trim();
   if (text === '' || text.length > MAX_RT_URL || !URL.canParse(text)) return null;
   const url = new URL(text);
-  const ok = url.protocol === 'https:' && RT_HOSTS.has(url.hostname) && url.port === ''
-    && url.username === '' && url.password === '' && url.href.length <= MAX_RT_URL;
-  return ok ? url.href : null;
+  const ok = (url.protocol === 'https:' || url.protocol === 'http:') && RT_HOSTS.has(url.hostname)
+    && url.port === '' && url.username === '' && url.password === '';
+  if (!ok) return null;
+  url.protocol = 'https:';
+  return url.protocol === 'https:' && url.href.length <= MAX_RT_URL ? url.href : null;
 }
 
 /**
@@ -150,6 +154,10 @@ export function cleanRtUrl(input) {
  * no later than `now` (a later one, from a hand-edited backup or a clock that was ahead, would
  * hold off refreshes until then); anything else is null, and all four are null when `imdbId` is
  * (a title without an IMDb id never has them).
+ * Without an `rtUrl` key (undefined: a backup or a client from before 0.4.0, when OMDb was not
+ * asked for the address) `ratingsAt` is null, so the ratings pass asks again; the scores stay.
+ * An explicit null means "asked, no address" and keeps `ratingsAt`; callers storing a fresh
+ * answer pass `rtUrl ?? null`.
  * @param {{ now?: number }} [options] the clock, in ms (the real one by default)
  * @returns {{ imdbRating: number|null, rtScore: number|null, rtUrl: string|null, ratingsAt: string|null }}
  */
@@ -160,7 +168,7 @@ export function cleanRatings({ imdbId, imdbRating, rtScore, rtUrl, ratingsAt }, 
     imdbRating: toRating(imdbRating),
     rtScore: toInt(rtScore, INT_RANGES.rtScore),
     rtUrl: cleanRtUrl(rtUrl),
-    ratingsAt: at !== null && Date.parse(at) > now ? new Date(now).toISOString() : at,
+    ratingsAt: rtUrl === undefined ? null : (at !== null && Date.parse(at) > now ? new Date(now).toISOString() : at),
   };
 }
 

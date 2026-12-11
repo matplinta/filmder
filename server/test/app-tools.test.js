@@ -473,6 +473,8 @@ test('a failing fill-in request never spoils the import\'s answer', async (t) =>
 // --- IMDb and Rotten Tomatoes ratings in backups ---
 
 test('export carries the ratings; import keeps them per row, cleaned, and a row without them gets nulls', async () => {
+  // A row with ratings but no rtUrl key comes from before 0.4.0: its scores stay, ratingsAt is
+  // cleared so the ratings pass asks OMDb again (for the address). rtUrl null means "asked, none".
   const source = setup({ env: { TMDB_API_KEY: KEY, OMDB_API_KEY: OMDB_KEY }, omdb: fakeOmdb() });
   const rated = await add(source.api, { tmdbId: 603, mediaType: 'movie' });
   const exported = (await source.api('GET', '/api/export')).body;
@@ -490,9 +492,10 @@ test('export carries the ratings; import keeps them per row, cleaned, and a row 
   const rows = [
     { tmdbId: 10, mediaType: 'movie', title: 'Old backup', imdbId: 'tt10' },
     { tmdbId: 11, mediaType: 'movie', title: 'Rated', imdbId: 'tt11', imdbRating: 7.5, rtScore: 91, rtUrl: RT, ratingsAt: at },
-    { tmdbId: 12, mediaType: 'tv', title: 'Series', imdbId: 'tt12', imdbRating: '8.04', rtScore: null, ratingsAt: at },
+    { tmdbId: 12, mediaType: 'tv', title: 'Series', imdbId: 'tt12', imdbRating: '8.04', rtScore: null, rtUrl: null, ratingsAt: at },
     { tmdbId: 13, mediaType: 'movie', title: 'Junk', imdbId: 'tt13', imdbRating: 12, rtScore: '83%', rtUrl: 'https://evil.example/', ratingsAt: 'never' },
     { tmdbId: 14, mediaType: 'movie', title: 'No IMDb id', imdbRating: 7, rtScore: 70, rtUrl: RT, ratingsAt: at },
+    { tmdbId: 15, mediaType: 'movie', title: 'From 0.3.0', imdbId: 'tt15', imdbRating: 6.4, rtScore: 55, ratingsAt: at },
   ];
   const res = await target.api('POST', '/api/import', envelope(rows));
 
@@ -503,12 +506,13 @@ test('export carries the ratings; import keeps them per row, cleaned, and a row 
     [8, null, null, at],
     [null, null, null, null],
     [null, null, null, null],
+    [6.4, 55, null, null],
   ]);
   assert.deepEqual(omdb.calls, [], 'the import itself does not ask OMDb');
   assert.equal(target.imported.count, 1, 'the background passes are asked for, once');
 
   // An export of the imported list gives the same ratings back.
   const again = (await target.api('GET', '/api/export')).body.items;
-  assert.deepEqual(again.map((i) => i.imdbRating), [null, 7.5, 8, null, null]);
-  assert.deepEqual(again.map((i) => i.rtUrl), [null, RT, null, null, null]);
+  assert.deepEqual(again.map((i) => i.imdbRating), [null, 7.5, 8, null, null, 6.4]);
+  assert.deepEqual(again.map((i) => i.rtUrl), [null, RT, null, null, null, null]);
 });

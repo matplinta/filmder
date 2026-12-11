@@ -61,7 +61,7 @@ test('imdbRating "N/A" and an empty Ratings list give nulls', async () => {
   assert.deepEqual(await createOmdb({ apiKey: KEY, fetch }).ratings('tt0000001'), { imdbRating: null, rtScore: null, rtUrl: null });
 });
 
-test('tomatoURL is kept only as an https address on rottentomatoes.com', async () => {
+test('tomatoURL is kept only as an http or https address on rottentomatoes.com, and always as https', async () => {
   const cases = [
     ['https://www.rottentomatoes.com/m/dune_part_two', 'https://www.rottentomatoes.com/m/dune_part_two'],
     ['https://rottentomatoes.com/m/matrix', 'https://rottentomatoes.com/m/matrix'],
@@ -70,7 +70,9 @@ test('tomatoURL is kept only as an https address on rottentomatoes.com', async (
     [undefined, null],
     [null, null],
     [42, null],
-    ['http://www.rottentomatoes.com/m/matrix', null],
+    ['http://www.rottentomatoes.com/m/matrix', 'https://www.rottentomatoes.com/m/matrix'],
+    ['http://evil.example/m/matrix', null],
+    ['ftp://www.rottentomatoes.com/m/matrix', null],
     ['https://evil.example/m/matrix', null],
     ['https://www.rottentomatoes.com.evil.example/m/matrix', null],
     ['javascript:alert(1)', null],

@@ -218,10 +218,13 @@ export function createApp({
   let omdbPausedUntil = 0;
   let omdbUnavailableInARow = 0;
 
-  /** Ratings looked up just now (`imdbRating`, `rtScore` and `rtUrl` may be null), cleaned. */
+  /**
+   * Ratings looked up just now (`imdbRating`, `rtScore` and `rtUrl` may be null), cleaned. A missing
+   * address is passed as null ("asked, none"), so ratingsAt stands (see cleanRatings).
+   */
   function answered(imdbId, { imdbRating, rtScore, rtUrl } = {}) {
     const at = now();
-    return cleanRatings({ imdbId, imdbRating, rtScore, rtUrl, ratingsAt: new Date(at).toISOString() }, { now: at });
+    return cleanRatings({ imdbId, imdbRating, rtScore, rtUrl: rtUrl ?? null, ratingsAt: new Date(at).toISOString() }, { now: at });
   }
 
   /**

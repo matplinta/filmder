@@ -47,7 +47,7 @@ test('validateItem bounds every whole-number field; out of range becomes empty',
 // --- IMDb and Rotten Tomatoes ratings ---
 
 test('validateItem: imdbRating 0–10 with one decimal, rtScore a whole 0–100, ratingsAt a timestamp; else null', () => {
-  const base = { title: 'The Matrix', mediaType: 'movie', imdbId: 'tt0133093' };
+  const base = { title: 'The Matrix', mediaType: 'movie', imdbId: 'tt0133093', rtUrl: null };
   const none = validateItem(base);
   assert.deepEqual([none.imdbRating, none.rtScore, none.ratingsAt], [null, null, null]);
 
@@ -71,7 +71,7 @@ test('validateItem: imdbRating 0–10 with one decimal, rtScore a whole 0–100,
 
 test('a ratingsAt later than now is clamped to now, so it cannot hold off refreshes', () => {
   const now = Date.parse('2026-12-11T10:00:00.000Z');
-  const clean = (ratingsAt) => cleanRatings({ imdbId: 'tt1', imdbRating: 7, ratingsAt }, { now }).ratingsAt;
+  const clean = (ratingsAt) => cleanRatings({ imdbId: 'tt1', imdbRating: 7, rtUrl: null, ratingsAt }, { now }).ratingsAt;
   assert.equal(clean('2027-06-01T00:00:00Z'), '2026-12-11T10:00:00.000Z');
   assert.equal(clean('2026-12-11T10:00:00.001Z'), '2026-12-11T10:00:00.000Z');
   assert.equal(clean('2026-12-11T10:00:00.000Z'), '2026-12-11T10:00:00.000Z');
@@ -79,7 +79,7 @@ test('a ratingsAt later than now is clamped to now, so it cannot hold off refres
 
   // validateItem (restore, import, seed) uses the real clock.
   const before = Date.now();
-  const item = validateItem({ title: 'X', mediaType: 'movie', imdbId: 'tt1', ratingsAt: '2999-01-01T00:00:00Z' });
+  const item = validateItem({ title: 'X', mediaType: 'movie', imdbId: 'tt1', rtUrl: null, ratingsAt: '2999-01-01T00:00:00Z' });
   const at = Date.parse(item.ratingsAt);
   assert.ok(at >= before && at <= Date.now(), item.ratingsAt);
 });
@@ -98,8 +98,12 @@ test('validateItem: a title without an IMDb id never has ratings', () => {
 
 // --- Rotten Tomatoes page address ---
 
-test('cleanRtUrl keeps an https address on rottentomatoes.com, as a normalised URL', () => {
+test('cleanRtUrl keeps an http or https address on rottentomatoes.com, as a normalised https URL', () => {
   for (const [input, expected] of [
+    ['http://www.rottentomatoes.com/m/matrix', 'https://www.rottentomatoes.com/m/matrix'],
+    ['http://rottentomatoes.com/m/matrix/', 'https://rottentomatoes.com/m/matrix/'],
+    ['HTTP://www.rottentomatoes.com:80/m/matrix', 'https://www.rottentomatoes.com/m/matrix'],
+    ['https://www.rottentomatoes.com:443/m/matrix', 'https://www.rottentomatoes.com/m/matrix'],
     ['https://www.rottentomatoes.com/m/matrix/', 'https://www.rottentomatoes.com/m/matrix/'],
     ['https://www.rottentomatoes.com/m/dune_part_two', 'https://www.rottentomatoes.com/m/dune_part_two'],
     ['https://rottentomatoes.com/tv/severance', 'https://rottentomatoes.com/tv/severance'],
@@ -114,7 +118,11 @@ test('cleanRtUrl: anything else is null', () => {
   const long = `https://www.rottentomatoes.com/m/${'a'.repeat(300)}`;
   for (const input of [
     'N/A', '', '   ', null, undefined, 42, ['https://www.rottentomatoes.com/m/matrix'], {},
-    'http://www.rottentomatoes.com/m/matrix', // not https
+    'ftp://www.rottentomatoes.com/m/matrix',
+    'ws://www.rottentomatoes.com/m/matrix',
+    'http://www.rottentomatoes.com:443/m/matrix',
+    'http://evil.example/m/matrix',
+    'http://www.rottentomatoes.com.evil.example/m/matrix',
     'https://www.rottentomatoes.com.evil.example/m/matrix',
     'https://evil.example/www.rottentomatoes.com/m/matrix',
     'https://evilrottentomatoes.com/m/matrix',
@@ -140,7 +148,8 @@ test('validateItem and cleanRatings clean rtUrl with the same rule', () => {
   const base = { title: 'The Matrix', mediaType: 'movie', imdbId: 'tt0133093' };
   assert.equal(validateItem(base).rtUrl, null);
   assert.equal(validateItem({ ...base, rtUrl: 'https://www.rottentomatoes.com/m/matrix/' }).rtUrl, 'https://www.rottentomatoes.com/m/matrix/');
-  for (const rtUrl of ['N/A', 'http://www.rottentomatoes.com/m/matrix', 'https://evil.example/', 'javascript:alert(1)', 7]) {
+  assert.equal(validateItem({ ...base, rtUrl: 'http://www.rottentomatoes.com/m/matrix' }).rtUrl, 'https://www.rottentomatoes.com/m/matrix');
+  for (const rtUrl of ['N/A', 'http://evil.example/', 'https://evil.example/', 'javascript:alert(1)', 7]) {
     assert.equal(validateItem({ ...base, rtUrl }).rtUrl, null, JSON.stringify(rtUrl));
   }
   assert.deepEqual(
@@ -148,6 +157,23 @@ test('validateItem and cleanRatings clean rtUrl with the same rule', () => {
     { imdbRating: 7, rtScore: 70, rtUrl: 'https://www.rottentomatoes.com/m/x', ratingsAt: null },
   );
   assert.equal(cleanRatings({ imdbId: 'tt1', rtUrl: 'https://evil.example/' }).rtUrl, null);
+});
+
+test('ratings without an rtUrl key (a backup from before 0.4.0) are kept but due again: ratingsAt null', () => {
+  const at = '2026-12-01T10:00:00Z';
+  const old = validateItem({ title: 'The Matrix', mediaType: 'movie', imdbId: 'tt0133093', imdbRating: 8.7, rtScore: 83, ratingsAt: at });
+  assert.deepEqual([old.imdbRating, old.rtScore, old.rtUrl, old.ratingsAt], [8.7, 83, null, null]);
+  const undef = validateItem({ title: 'X', mediaType: 'movie', imdbId: 'tt1', imdbRating: 7, rtUrl: undefined, ratingsAt: at });
+  assert.equal(undef.ratingsAt, null, 'undefined counts as absent');
+
+  // An explicit null means "asked, no address": ratingsAt stands.
+  const none = validateItem({ title: 'X', mediaType: 'movie', imdbId: 'tt1', imdbRating: 7, rtUrl: null, ratingsAt: at });
+  assert.deepEqual([none.imdbRating, none.rtUrl, none.ratingsAt], [7, null, '2026-12-01T10:00:00.000Z']);
+  // So does an address that is cleaned away (it was there, just not usable).
+  const junk = validateItem({ title: 'X', mediaType: 'movie', imdbId: 'tt1', rtUrl: 'https://evil.example/', ratingsAt: at });
+  assert.deepEqual([junk.rtUrl, junk.ratingsAt], [null, '2026-12-01T10:00:00.000Z']);
+  assert.equal(cleanRatings({ imdbId: 'tt1', imdbRating: 7, ratingsAt: at }).ratingsAt, null);
+  assert.equal(cleanRatings({ imdbId: 'tt1', imdbRating: 7, rtUrl: null, ratingsAt: at }).ratingsAt, '2026-12-01T10:00:00.000Z');
 });
 
 // --- Cast with roles and photos ---
