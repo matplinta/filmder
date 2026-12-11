@@ -9,7 +9,7 @@ import { validateItem } from '../items.js';
 import {
   DuplicateError, openDb, listItems, getItem, findByTmdb, countItems,
   insertItem, updateItem, deleteItem, replaceAll, getMeta, setMeta, transaction, SCHEMA_VERSION,
-  listMissingCast, setCastInfo, stillMissingCast,
+  listMissingCast, setCastInfo, stillMissingCast, listRatingsDue, stillDueForRatings, setRatings,
 } from '../db.js';
 
 const sample = (over = {}) => validateItem({ title: 'Soul', mediaType: 'movie', tmdbId: 508442, ...over });
@@ -221,6 +221,9 @@ CREATE TABLE IF NOT EXISTS meta (
 `;
 
 const columnsOf = (db) => db.prepare('PRAGMA table_info(items)').all();
+/** The columns each migration step adds, as an updated row shows them. */
+const NEW_IN_2 = { cast_info: null };
+const NEW_IN_3 = { imdb_rating: null, rt_score: null, ratings_at: null };
 const copyOf = (file) => `${file}.before-v${SCHEMA_VERSION}`;
 
 /**
@@ -249,31 +252,58 @@ function makeVersion1File(file, userVersionValue) {
   return before;
 }
 
+/**
+ * A database file exactly as version 2 (0.2.0) wrote it: the version 1 schema plus "cast_info",
+ * user_version 2, two titles (one with a cast), a deleted id and the seeded flag.
+ */
+function makeVersion2File(file) {
+  const old = new DatabaseSync(file);
+  old.exec(UNVERSIONED_SCHEMA);
+  old.exec('ALTER TABLE items ADD COLUMN "cast_info" TEXT');
+  old.prepare(`INSERT INTO items ("media_type", "title", "tmdb_id", "imdb_id", "rating", "tags", "cast", "cast_info", "added_at", "updated_at")
+    VALUES ('movie', 'Soul', 508442, 'tt2948372', 8.1, '["jazz"]', '["Jamie Foxx"]',
+      '[{"name":"Jamie Foxx","character":"Joe","photoPath":"/jf.jpg"}]', '2026-11-01T00:00:00.000Z', '2026-11-02T00:00:00.000Z')`).run();
+  old.prepare(`INSERT INTO items ("media_type", "title", "added_at", "updated_at")
+    VALUES ('tv', 'Gone', '2026-11-03T00:00:00.000Z', '2026-11-03T00:00:00.000Z')`).run();
+  old.prepare(`INSERT INTO items ("media_type", "title", "note", "added_at", "updated_at")
+    VALUES ('movie', 'Kingsajz', 'VHS only', '2026-11-04T00:00:00.000Z', '2026-11-04T00:00:00.000Z')`).run();
+  old.prepare('DELETE FROM items WHERE id = 2').run();
+  old.prepare("INSERT INTO meta (key, value) VALUES ('seeded', '1')").run();
+  old.exec('PRAGMA user_version = 2');
+  const before = {
+    rows: old.prepare('SELECT * FROM items ORDER BY id').all(),
+    schema: schemaOf(old),
+    sequence: old.prepare('SELECT * FROM sqlite_sequence').all(),
+  };
+  old.close();
+  return before;
+}
+
 test('a new database is stamped with the current schema version and gets no copy', async () => {
-  assert.equal(SCHEMA_VERSION, 2);
-  assert.equal(userVersion(openDb(':memory:')), 2);
+  assert.equal(SCHEMA_VERSION, 3);
+  assert.equal(userVersion(openDb(':memory:')), 3);
   await withDir(async (root) => {
     const file = join(root, 'filmder.db');
     const db = openDb(file);
-    assert.equal(userVersion(db), 2);
+    assert.equal(userVersion(db), 3);
     db.close();
     const again = openDb(file);
-    assert.equal(userVersion(again), 2);
+    assert.equal(userVersion(again), 3);
     again.close();
     assert.deepEqual(readdirSync(root), ['filmder.db'], 'no copy of a new database');
   });
 });
 
 for (const startVersion of [0, 1]) {
-  test(`a version 1 database (user_version ${startVersion}) is updated to 2 after a copy is saved, every row kept`, async () => {
+  test(`a version 1 database (user_version ${startVersion}) is updated to 3 in one start after one copy is saved, every row kept`, async () => {
     await withDir(async (root) => {
       const file = join(root, 'filmder.db');
       const before = makeVersion1File(file, startVersion);
 
       const db = openDb(file);
-      assert.equal(userVersion(db), 2);
+      assert.equal(userVersion(db), 3);
       const rows = db.prepare('SELECT * FROM items ORDER BY id').all().map((row) => ({ ...row }));
-      assert.deepEqual(rows, before.rows.map((row) => ({ ...row, cast_info: null })), 'every value kept, cast_info empty');
+      assert.deepEqual(rows, before.rows.map((row) => ({ ...row, ...NEW_IN_2, ...NEW_IN_3 })), 'every value kept, new columns empty');
       assert.deepEqual(db.prepare('SELECT * FROM sqlite_sequence').all(), before.sequence);
       assert.equal(getMeta(db, 'seeded'), '1');
       const items = listItems(db);
@@ -292,21 +322,62 @@ for (const startVersion of [0, 1]) {
       assert.deepEqual(copy.prepare('SELECT * FROM items ORDER BY id').all(), before.rows);
       assert.deepEqual(copy.prepare('SELECT * FROM sqlite_sequence').all(), before.sequence);
       copy.close();
-      assert.deepEqual(readdirSync(root).sort(), ['filmder.db', 'filmder.db.before-v2'], 'no temporary file left');
+      assert.deepEqual(readdirSync(root).sort(), ['filmder.db', 'filmder.db.before-v3'], 'one copy, no temporary file left');
     });
   });
 }
 
-test('an updated database has the same columns as a new one', async () => {
+test('an updated database has the same columns as a new one, from version 1 and from version 2', async () => {
   await withDir(async (root) => {
-    const oldFile = join(root, 'old.db');
-    makeVersion1File(oldFile, 1);
-    const updated = openDb(oldFile);
+    const fromOne = join(root, 'one.db');
+    makeVersion1File(fromOne, 1);
+    const fromTwo = join(root, 'two.db');
+    makeVersion2File(fromTwo);
+    const updatedOne = openDb(fromOne);
+    const updatedTwo = openDb(fromTwo);
     const fresh = openDb(join(root, 'new.db'));
-    assert.deepEqual(columnsOf(updated), columnsOf(fresh));
-    assert.ok(columnsOf(fresh).some((c) => c.name === 'cast_info' && c.type === 'TEXT' && c.notnull === 0));
-    updated.close();
-    fresh.close();
+    assert.deepEqual(columnsOf(updatedOne), columnsOf(fresh));
+    assert.deepEqual(columnsOf(updatedTwo), columnsOf(fresh));
+    const column = (name) => columnsOf(fresh).find((c) => c.name === name);
+    assert.ok(column('cast_info').type === 'TEXT' && column('cast_info').notnull === 0);
+    for (const [name, type] of [['imdb_rating', 'REAL'], ['rt_score', 'INTEGER'], ['ratings_at', 'TEXT']]) {
+      assert.equal(column(name)?.type, type, name);
+      assert.equal(column(name).notnull, 0, name);
+      assert.equal(column(name).dflt_value, null, name);
+    }
+    assert.deepEqual(columnsOf(fresh).slice(-4).map((c) => c.name), ['cast_info', 'imdb_rating', 'rt_score', 'ratings_at']);
+    for (const db of [updatedOne, updatedTwo, fresh]) db.close();
+  });
+});
+
+test('a version 2 database is updated to 3 after a copy is saved, every row and value kept, ratings empty', async () => {
+  await withDir(async (root) => {
+    const file = join(root, 'filmder.db');
+    const before = makeVersion2File(file);
+
+    const db = openDb(file);
+    assert.equal(userVersion(db), 3);
+    const rows = db.prepare('SELECT * FROM items ORDER BY id').all().map((row) => ({ ...row }));
+    assert.deepEqual(rows, before.rows.map((row) => ({ ...row, ...NEW_IN_3 })), 'every value kept, ratings empty');
+    assert.deepEqual(db.prepare('SELECT * FROM sqlite_sequence').all(), before.sequence);
+    assert.equal(getMeta(db, 'seeded'), '1');
+    const items = listItems(db);
+    assert.deepEqual(items.map((i) => [i.id, i.title, i.imdbRating, i.rtScore, i.ratingsAt]), [
+      [1, 'Soul', null, null, null], [3, 'Kingsajz', null, null, null],
+    ]);
+    assert.deepEqual(items[0].castInfo, [{ name: 'Jamie Foxx', character: 'Joe', photoPath: '/jf.jpg' }]);
+    assert.equal(items[0].imdbId, 'tt2948372');
+    assert.equal(items[0].updatedAt, '2026-11-02T00:00:00.000Z');
+    assert.equal(items[1].castInfo, null);
+    assert.equal(insertItem(db, sample({ tmdbId: 1, title: 'New' })).id, 4, 'the id sequence carries on');
+    db.close();
+
+    const copy = new DatabaseSync(copyOf(file), { readOnly: true });
+    assert.equal(userVersion(copy), 2);
+    assert.deepEqual(schemaOf(copy), before.schema);
+    assert.deepEqual(copy.prepare('SELECT * FROM items ORDER BY id').all(), before.rows);
+    copy.close();
+    assert.deepEqual(readdirSync(root).sort(), ['filmder.db', 'filmder.db.before-v3']);
   });
 });
 
@@ -356,7 +427,7 @@ test('when the copy cannot be written the database is refused and left unchanged
       return true;
     });
     assert.deepEqual(readFileSync(file), bytes, 'the database file is untouched');
-    assert.deepEqual(readdirSync(root).sort(), ['filmder.db', 'filmder.db.before-v2'], 'no temporary file left');
+    assert.deepEqual(readdirSync(root).sort(), ['filmder.db', 'filmder.db.before-v3'], 'no temporary file left');
     assert.deepEqual(readdirSync(copyOf(file)), ['keep.txt']);
   });
 });
@@ -366,21 +437,21 @@ test('a database from a newer version is refused with a clear message and left a
     const file = join(root, 'filmder.db');
     const db = openDb(file);
     insertItem(db, sample());
-    db.exec('PRAGMA user_version = 3');
+    db.exec('PRAGMA user_version = 4');
     db.close();
 
     assert.throws(() => openDb(file), (err) => {
       assert.ok(err.message.includes(file), err.message);
       assert.match(err.message, /newer version of Filmder/);
-      assert.match(err.message, /schema version 3/);
-      assert.ok(err.message.includes(`${file}.before-v3`), 'names the copy made before that update');
+      assert.match(err.message, /schema version 4/);
+      assert.ok(err.message.includes(`${file}.before-v4`), 'names the copy made before that update');
       return true;
     });
     const check = new DatabaseSync(file);
-    assert.equal(userVersion(check), 3);
+    assert.equal(userVersion(check), 4);
     assert.equal(check.prepare('SELECT COUNT(*) AS n FROM items').get().n, 1);
     check.close();
-    assert.equal(existsSync(`${file}.before-v3`), false);
+    assert.equal(existsSync(`${file}.before-v4`), false);
   });
 });
 
@@ -536,4 +607,85 @@ test('stillMissingCast: true only for the same row, same match, castInfo still e
   assert.equal(stillMissingCast(db, { ...ref, id: 9999 }), false);
   setCastInfo(db, item.id, { tmdbId: 10, mediaType: 'movie', castInfo: [] });
   assert.equal(stillMissingCast(db, ref), false);
+});
+
+// --- IMDb and Rotten Tomatoes ratings ---
+
+const RATED = { imdbId: 'tt0133093', imdbRating: 8.7, rtScore: 83, ratingsAt: '2026-12-01T00:00:00.000Z' };
+
+test('the ratings round-trip through insert, get, list and update, nulls included', () => {
+  const db = openDb(':memory:');
+  const rated = insertItem(db, sample({ tmdbId: 1, ...RATED }));
+  const unrated = insertItem(db, sample({ tmdbId: 2, imdbId: 'tt2' }));
+  const noRt = insertItem(db, sample({ tmdbId: 3, imdbId: 'tt3', imdbRating: 9.2, ratingsAt: '2026-12-02T00:00:00.000Z' }));
+
+  assert.deepEqual([rated.imdbRating, rated.rtScore, rated.ratingsAt], [8.7, 83, '2026-12-01T00:00:00.000Z']);
+  assert.deepEqual([unrated.imdbRating, unrated.rtScore, unrated.ratingsAt], [null, null, null]);
+  assert.deepEqual([noRt.imdbRating, noRt.rtScore], [9.2, null]);
+  assert.deepEqual(listItems(db), [rated, unrated, noRt]);
+  assert.equal(typeof db.prepare('SELECT "rt_score" FROM items WHERE id = ?').get(rated.id).rt_score, 'number');
+
+  const cleared = updateItem(db, rated.id, { imdbRating: null, rtScore: null, ratingsAt: null });
+  assert.deepEqual([cleared.imdbRating, cleared.rtScore, cleared.ratingsAt], [null, null, null]);
+  assert.equal(updateItem(db, noRt.id, { note: 'n' }).imdbRating, 9.2, 'other changes leave them alone');
+});
+
+test('listRatingsDue: titles with an IMDb id, never asked first (by id), then asked before the cutoff, oldest first', () => {
+  const db = openDb(':memory:');
+  const cutoff = '2026-11-11T00:00:00.000Z';
+  const at = (ratingsAt, n) => sample({ tmdbId: n, imdbId: `tt${n}`, imdbRating: 7, ratingsAt });
+  const fresh = insertItem(db, at('2026-12-01T00:00:00.000Z', 1));
+  const older = insertItem(db, at('2026-10-01T00:00:00.000Z', 2));
+  const never = insertItem(db, sample({ tmdbId: 3, imdbId: 'tt3' }));
+  insertItem(db, sample({ tmdbId: 4, title: 'No IMDb id' }));
+  insertItem(db, sample({ tmdbId: null, title: 'Custom' }));
+  const oldest = insertItem(db, at('2026-09-01T00:00:00.000Z', 6));
+  const exactlyAtCutoff = insertItem(db, at(cutoff, 7));
+  const neverToo = insertItem(db, sample({ tmdbId: 8, imdbId: 'tt8', mediaType: 'tv' }));
+
+  assert.deepEqual(listRatingsDue(db, { before: cutoff }), [
+    { id: never.id, imdbId: 'tt3' },
+    { id: neverToo.id, imdbId: 'tt8' },
+    { id: oldest.id, imdbId: 'tt6' },
+    { id: older.id, imdbId: 'tt2' },
+  ]);
+  assert.ok(![fresh.id, exactlyAtCutoff.id].some((id) => listRatingsDue(db, { before: cutoff }).some((e) => e.id === id)));
+  assert.equal(listRatingsDue(db, { before: '2027-01-01T00:00:00.000Z' }).length, 6);
+});
+
+test('stillDueForRatings: the same row with the same IMDb id, not asked since the cutoff', () => {
+  const db = openDb(':memory:');
+  const before = '2026-11-11T00:00:00.000Z';
+  const item = insertItem(db, sample({ tmdbId: 1, imdbId: 'tt1' }));
+  const ref = { id: item.id, imdbId: 'tt1', before };
+  assert.equal(stillDueForRatings(db, ref), true);
+  assert.equal(stillDueForRatings(db, { ...ref, imdbId: 'tt2' }), false);
+  assert.equal(stillDueForRatings(db, { ...ref, id: 9999 }), false);
+
+  updateItem(db, item.id, { ratingsAt: '2026-10-01T00:00:00.000Z' });
+  assert.equal(stillDueForRatings(db, ref), true, 'asked before the cutoff');
+  updateItem(db, item.id, { ratingsAt: '2026-12-01T00:00:00.000Z' });
+  assert.equal(stillDueForRatings(db, ref), false, 'asked since');
+});
+
+test('setRatings writes only the three fields, leaves updatedAt alone, and only while the IMDb id is the same', () => {
+  const db = openDb(':memory:');
+  const item = insertItem(db, sample({ tmdbId: 1, imdbId: 'tt1', note: 'n', updatedAt: '2020-01-01T00:00:00.000Z' }));
+  const values = { imdbRating: 8.7, rtScore: 83, ratingsAt: '2026-12-11T10:00:00.000Z' };
+
+  assert.equal(setRatings(db, item.id, { imdbId: 'tt2', ...values }), false, 'other IMDb id');
+  assert.equal(setRatings(db, 9999, { imdbId: 'tt1', ...values }), false, 'deleted');
+  assert.deepEqual(getItem(db, item.id), item);
+
+  assert.equal(setRatings(db, item.id, { imdbId: 'tt1', ...values }), true);
+  assert.deepEqual(getItem(db, item.id), { ...item, ...values });
+  assert.equal(getItem(db, item.id).updatedAt, '2020-01-01T00:00:00.000Z');
+
+  // An answer with neither value still records when OMDb was asked.
+  assert.equal(setRatings(db, item.id, { imdbId: 'tt1', imdbRating: null, rtScore: null, ratingsAt: '2026-12-12T00:00:00.000Z' }), true);
+  assert.deepEqual(getItem(db, item.id), { ...item, imdbRating: null, rtScore: null, ratingsAt: '2026-12-12T00:00:00.000Z' });
+
+  const custom = insertItem(db, sample({ tmdbId: null, title: 'Custom' }));
+  assert.equal(setRatings(db, custom.id, { imdbId: null, ...values }), false, 'never for a title without an IMDb id');
+  assert.throws(() => setRatings(db, item.id, { imdbId: 'tt1', imdbRating: 8, rtScore: null, ratingsAt: null }), TypeError);
 });

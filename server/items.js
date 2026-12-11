@@ -15,6 +15,10 @@
  * @property {number|null} runtimeMin      films
  * @property {number|null} seasons         series
  * @property {number|null} rating          TMDB vote average, one decimal
+ * @property {number|null} imdbRating      IMDb rating 0–10, one decimal (from OMDb)
+ * @property {number|null} rtScore         Rotten Tomatoes critics score, whole number 0–100 (from OMDb)
+ * @property {string|null} ratingsAt       ISO timestamp of the last answered OMDb lookup; null = never asked.
+ *                                         All three are null for a title without an imdbId.
  * @property {string[]} directors          directors (films) or creators (series)
  * @property {string[]} cast               at most 6 names; exactly castInfo's names when it has entries
  * @property {CastMember[]|null} castInfo  null = not fetched yet (or no TMDB match); [] = nothing to show
@@ -91,6 +95,7 @@ export const INT_RANGES = {
   tmdbId: [1, 2_147_483_647],
   tvdbId: [1, 2_147_483_647],
   genre: [1, 2_147_483_647],
+  rtScore: [0, 100],
 };
 
 /** A whole number within `[min, max]` (also from a numeric string), otherwise null. */
@@ -114,6 +119,21 @@ function toTimestamp(input) {
   if (typeof input !== 'string' || input.trim() === '') return null;
   const ms = Date.parse(input);
   return Number.isNaN(ms) ? null : new Date(ms).toISOString();
+}
+
+/**
+ * The OMDb ratings of a title, cleaned: `imdbRating` 0–10 with one decimal, `rtScore` a whole
+ * number 0–100, `ratingsAt` a timestamp; anything else is null, and all three are null when
+ * `imdbId` is (a title without an IMDb id never has them).
+ * @returns {{ imdbRating: number|null, rtScore: number|null, ratingsAt: string|null }}
+ */
+export function cleanRatings({ imdbId, imdbRating, rtScore, ratingsAt }) {
+  if (cleanText(imdbId, 20) === null) return { imdbRating: null, rtScore: null, ratingsAt: null };
+  return {
+    imdbRating: toRating(imdbRating),
+    rtScore: toInt(rtScore, INT_RANGES.rtScore),
+    ratingsAt: toTimestamp(ratingsAt),
+  };
 }
 
 function toIntList(input) {
@@ -183,6 +203,7 @@ export function validateItem(obj) {
     runtimeMin: toInt(obj.runtimeMin, INT_RANGES.runtimeMin),
     seasons: toInt(obj.seasons, INT_RANGES.seasons),
     rating: toRating(obj.rating),
+    ...cleanRatings(obj),
     directors: toTextList(obj.directors),
     // With roles known, the names are taken from them, so the two can never disagree.
     cast: castInfo?.length ? castInfo.map((m) => m.name) : toTextList(obj.cast, MAX_CAST),

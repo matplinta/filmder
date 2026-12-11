@@ -27,6 +27,9 @@ const COLUMNS = {
   watchedAt: 'watched_at',
   addedAt: 'added_at',
   updatedAt: 'updated_at',
+  imdbRating: 'imdb_rating',
+  rtScore: 'rt_score',
+  ratingsAt: 'ratings_at',
 };
 const FIELDS = Object.keys(COLUMNS);
 const ARRAY_FIELDS = new Set(['genres', 'directors', 'cast', 'tags']);
@@ -40,7 +43,7 @@ const q = (field) => `"${COLUMNS[field]}"`;
  * The newest database schema, for a new file; columns added by a migration step go at the end,
  * where ALTER TABLE puts them, so a new file and an updated one look the same. A database stores
  * its schema version in PRAGMA user_version; builds before versioning left it at 0 with the
- * version 1 schema (this one without "cast_info").
+ * version 1 schema (this one without "cast_info" and the three rating columns).
  */
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS items (
@@ -67,7 +70,10 @@ CREATE TABLE IF NOT EXISTS items (
   "watched_at" TEXT,
   "added_at" TEXT NOT NULL,
   "updated_at" TEXT NOT NULL,
-  "cast_info" TEXT
+  "cast_info" TEXT,
+  "imdb_rating" REAL,
+  "rt_score" INTEGER,
+  "ratings_at" TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS items_tmdb ON items ("tmdb_id", "media_type");
 CREATE TABLE IF NOT EXISTS meta (
@@ -85,6 +91,12 @@ CREATE TABLE IF NOT EXISTS meta (
 const MIGRATIONS = [
   // 1 → 2 (0.2.0): the cast with roles and photos, NULL until fetched.
   (db) => db.exec('ALTER TABLE items ADD COLUMN "cast_info" TEXT'),
+  // 2 → 3 (0.3.0): IMDb rating, Rotten Tomatoes score and when OMDb was last asked; NULL until then.
+  (db) => db.exec(`
+    ALTER TABLE items ADD COLUMN "imdb_rating" REAL;
+    ALTER TABLE items ADD COLUMN "rt_score" INTEGER;
+    ALTER TABLE items ADD COLUMN "ratings_at" TEXT;
+  `),
 ];
 
 /** The schema version this code writes. */
@@ -348,6 +360,44 @@ export function setCastInfo(db, id, { tmdbId, mediaType, cast, castInfo }) {
   const sql = `UPDATE items SET ${sets.join(', ')}
     WHERE id = ? AND "tmdb_id" = ? AND "media_type" = ? AND "cast_info" IS NULL`;
   return db.prepare(sql).run(...params, id, tmdbId, mediaType).changes > 0;
+}
+
+/**
+ * Titles due for an OMDb lookup: those with an IMDb id that were never asked (by id), then those
+ * last asked before `before` (an ISO timestamp), oldest first.
+ * @returns {{ id: number, imdbId: string }[]}
+ */
+export function listRatingsDue(db, { before }) {
+  return db
+    .prepare(`SELECT id, "imdb_id" FROM items
+      WHERE "imdb_id" IS NOT NULL AND ("ratings_at" IS NULL OR "ratings_at" < ?)
+      ORDER BY "ratings_at" IS NOT NULL, "ratings_at", id`)
+    .all(before)
+    .map((row) => ({ id: row.id, imdbId: row.imdb_id }));
+}
+
+/**
+ * Whether the title is still due for a lookup: it exists, has this IMDb id and was not asked
+ * since `before` (the ratings pass checks just before asking OMDb; the list may have changed).
+ */
+export function stillDueForRatings(db, { id, imdbId, before }) {
+  return Boolean(db
+    .prepare('SELECT 1 FROM items WHERE id = ? AND "imdb_id" = ? AND ("ratings_at" IS NULL OR "ratings_at" < ?)')
+    .get(id, imdbId, before));
+}
+
+/**
+ * Stores an OMDb answer for the ratings pass: exactly the three rating fields, only while the title
+ * still has this IMDb id (it may have been deleted or re-matched meanwhile). Leaves updatedAt alone:
+ * nobody changed the title.
+ * @param {{ imdbId: string, imdbRating: number|null, rtScore: number|null, ratingsAt: string }} values cleaned already
+ * @returns {boolean} whether the title was written
+ */
+export function setRatings(db, id, { imdbId, imdbRating, rtScore, ratingsAt }) {
+  if (typeof ratingsAt !== 'string') throw new TypeError('ratingsAt must be a timestamp');
+  const sql = `UPDATE items SET ${q('imdbRating')} = ?, ${q('rtScore')} = ?, ${q('ratingsAt')} = ?
+    WHERE id = ? AND "imdb_id" = ?`;
+  return db.prepare(sql).run(imdbRating ?? null, rtScore ?? null, ratingsAt, id, imdbId ?? null).changes > 0;
 }
 
 export function deleteItem(db, id) {

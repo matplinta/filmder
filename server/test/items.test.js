@@ -42,6 +42,38 @@ test('validateItem bounds every whole-number field; out of range becomes empty',
   assert.equal(validateItem({ ...base, rating: 8.44 }).rating, 8.4);
 });
 
+// --- IMDb and Rotten Tomatoes ratings ---
+
+test('validateItem: imdbRating 0–10 with one decimal, rtScore a whole 0–100, ratingsAt a timestamp; else null', () => {
+  const base = { title: 'The Matrix', mediaType: 'movie', imdbId: 'tt0133093' };
+  const none = validateItem(base);
+  assert.deepEqual([none.imdbRating, none.rtScore, none.ratingsAt], [null, null, null]);
+
+  const full = validateItem({ ...base, imdbRating: 8.66, rtScore: 83, ratingsAt: '2026-12-11T10:00:00Z' });
+  assert.deepEqual([full.imdbRating, full.rtScore, full.ratingsAt], [8.7, 83, '2026-12-11T10:00:00.000Z']);
+  assert.equal(validateItem({ ...base, imdbRating: '7.25', rtScore: '91' }).imdbRating, 7.3);
+  assert.equal(validateItem({ ...base, rtScore: '91' }).rtScore, 91);
+
+  for (const value of [0, 10, 5.5]) assert.equal(validateItem({ ...base, imdbRating: value }).imdbRating, value);
+  for (const value of [-0.1, 10.1, 1e308, 'N/A', '', null, [8], {}]) {
+    assert.equal(validateItem({ ...base, imdbRating: value }).imdbRating, null, JSON.stringify(value));
+  }
+  for (const value of [0, 100, 83]) assert.equal(validateItem({ ...base, rtScore: value }).rtScore, value);
+  for (const value of [-1, 101, 83.5, '83%', 'N/A', 1e17, null, [83]]) {
+    assert.equal(validateItem({ ...base, rtScore: value }).rtScore, null, JSON.stringify(value));
+  }
+  for (const value of ['yesterday', '', 5, null]) {
+    assert.equal(validateItem({ ...base, ratingsAt: value }).ratingsAt, null, JSON.stringify(value));
+  }
+});
+
+test('validateItem: a title without an IMDb id never has ratings', () => {
+  const item = validateItem({ title: 'Kingsajz', mediaType: 'movie', imdbRating: 7, rtScore: 80, ratingsAt: '2026-12-11T10:00:00Z' });
+  assert.deepEqual([item.imdbRating, item.rtScore, item.ratingsAt], [null, null, null]);
+  const blank = validateItem({ title: 'X', mediaType: 'tv', imdbId: '  ', imdbRating: 7, ratingsAt: '2026-12-11T10:00:00Z' });
+  assert.deepEqual([blank.imdbRating, blank.ratingsAt], [null, null]);
+});
+
 // --- Cast with roles and photos ---
 
 test('cleanCastInfo: null unless a list; names required, cut and de-duplicated; at most 6', () => {
