@@ -21,7 +21,7 @@ function describeOmdbFailure(err) {
 
 /**
  * @typedef {import('./pass.js').Summary} Summary for the ratings pass:
- *   filled: an answer stored (either value may be null); notFound: OMDb does not know the IMDb id
+ *   filled: an answer stored (either value may be null); notFound: OMDb has no such title
  *   (nulls stored, with ratingsAt); stoppedBy: null|'not_configured'|'key_rejected'|'limit'|
  *   'failures'|'error'|'stop'
  */
@@ -66,7 +66,8 @@ export function createRatingsPass({ db, omdb, log = (line) => console.log(line),
     stillDue: ({ id, imdbId }) => stillDueForRatings(db, { id, imdbId, before: cutoff }),
     lookup: ({ imdbId }) => omdb.ratings(imdbId),
     store: ({ id, imdbId }, answer) => write(id, imdbId, { imdbRating: answer?.imdbRating, rtScore: answer?.rtScore }),
-    // "Incorrect IMDb ID": nothing to show, and not asked again for 30 days.
+    // OMDb has no such title ("Incorrect IMDb ID.", "Error getting data."): nothing to show, and
+    // not asked again for 30 days.
     storeNotFound: ({ id, imdbId }) => write(id, imdbId, { imdbRating: null, rtScore: null }),
     isNotFound: (err) => err instanceof OmdbError && err.code === 'not_found',
     isFatal: (err) => err instanceof OmdbError && FATAL_CODES.has(err.code),

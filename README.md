@@ -445,8 +445,9 @@ from OMDb's e-mail) needs single quotes: `OMDB_API_KEY='http://www.omdbapi.com/?
   stopped: 3 failures in a row, the last: OMDb could not be reached (TimeoutError); the next
   pass tries again`. Check `wget -q --spider https://www.omdbapi.com; echo $?` on the server.
 - A title can lack a rating for good reasons: IMDb has none yet (new releases), Rotten
-  Tomatoes has no score for it (most series), or the title has no IMDb id (titles added by
-  hand never get ratings).
+  Tomatoes has no score for it (most series), OMDb does not have the title at all (counted as
+  "unknown to OMDb" in the log line and asked again after 30 days), or the title has no IMDb
+  id (titles added by hand never get ratings).
 
 **After a rollback** (the log says "… was written by a newer version of Filmder (schema
 version N …)")

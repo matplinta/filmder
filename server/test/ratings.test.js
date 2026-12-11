@@ -7,7 +7,8 @@ import { createRatingsPass } from '../ratings.js';
 
 const KEY = 'test-omdb-key-pass-93be0d';
 const OLD = '2020-01-01T00:00:00.000Z';
-const NOW = Date.parse('2026-12-11T12:00:00.000Z');
+// In the past, so no stored timestamp is ever later than the real clock.
+const NOW = Date.parse('2026-06-01T12:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
 const iso = (ms) => new Date(ms).toISOString();
 
@@ -154,6 +155,36 @@ test('"Incorrect IMDb ID" stores nulls and ratingsAt, so the title is not asked 
   assert.equal(getItem(db, ok.id).ratingsAt, iso(NOW));
   assert.deepEqual(logs, ['Ratings from OMDb: 1 of 2 titles updated, 1 unknown to OMDb']);
   assert.equal((await pass.request()).total, 0, 'not due again');
+});
+
+test('titles OMDb does not have ("Error getting data.") count as asked; the pass goes on past them', async () => {
+  const db = openDb(':memory:');
+  const missing = [1, 2, 3].map((n) => insertItem(db, title(9999990 + n)));
+  const known = insertItem(db, title(4));
+  const calls = [];
+  const fetch = async (url) => {
+    const id = new URL(url).searchParams.get('i');
+    calls.push(id);
+    const body = id === 'tt4'
+      ? { Response: 'True', imdbRating: '7.9', Ratings: [{ Source: 'Rotten Tomatoes', Value: '88%' }] }
+      : { Response: 'False', Error: 'Error getting data.' };
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  const { logs, clock, pass } = setup({ db, omdb: createOmdb({ apiKey: KEY, fetch }) });
+
+  const summary = await pass.request();
+
+  assert.deepEqual(summary, { total: 4, filled: 1, notFound: 3, skipped: 0, failed: 0, stoppedBy: null });
+  assert.deepEqual(calls, ['tt9999991', 'tt9999992', 'tt9999993', 'tt4']);
+  for (const item of missing) assert.deepEqual(ratingsOf(getItem(db, item.id)), [null, null, iso(NOW)]);
+  assert.deepEqual(ratingsOf(getItem(db, known.id)), [7.9, 88, iso(NOW)]);
+  assert.deepEqual(logs, ['Ratings from OMDb: 1 of 4 titles updated, 3 unknown to OMDb']);
+
+  clock.now = NOW + DAY;
+  assert.equal((await pass.request()).total, 0, 'not asked again the next day');
+  assert.equal(calls.length, 4);
+  clock.now = NOW + 31 * DAY;
+  assert.equal((await pass.request()).notFound, 3, 'asked again after 30 days');
 });
 
 test('a stored IMDb id that is not tt and digits is treated as unknown, without a request', async () => {

@@ -86,7 +86,9 @@ export function createOmdb({
       if (body === null || typeof body !== 'object' || Array.isArray(body)) {
         throw new OmdbError('unavailable', 'OMDb sent an unreadable response');
       }
-      if (body.Response === 'False') throw new OmdbError('unavailable', 'OMDb could not answer for this title');
+      // An answered "no": "Incorrect IMDb ID." for a malformed id, "Error getting data." for a
+      // well-formed one OMDb does not have. Either way the title is not there to be had.
+      if (body.Response === 'False') throw new OmdbError('not_found', 'OMDb has no such title');
       return { imdbRating: imdbRating(body.imdbRating), rtScore: rtScore(body.Ratings) };
     },
   };

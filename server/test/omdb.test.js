@@ -91,6 +91,22 @@ test('"Incorrect IMDb ID." is not_found', async () => {
   await rejectsWith(createOmdb({ apiKey: KEY, fetch }).ratings('tt9999999999'), 'not_found');
 });
 
+test('a well-formed id OMDb does not have ("Error getting data.") is not_found', async () => {
+  const { fetch } = answer(fixture('omdb-error-getting-data'));
+  await rejectsWith(createOmdb({ apiKey: KEY, fetch }).ratings('tt9999998'), 'not_found');
+});
+
+test('any other HTTP 200 with Response "False" is not_found, unless it names the key or the limit', async () => {
+  for (const body of [
+    { Response: 'False', Error: 'Movie not found!' },
+    { Response: 'False', Error: 'Something new' },
+    { Response: 'False' },
+  ]) {
+    const { fetch } = answer(body);
+    await rejectsWith(createOmdb({ apiKey: KEY, fetch }).ratings('tt0133093'), 'not_found');
+  }
+});
+
 test('an id that is not tt and digits is not_found without a request', async () => {
   const { fetch, calls } = answer(fixture('omdb-movie-tt0133093'));
   const omdb = createOmdb({ apiKey: KEY, fetch });
@@ -138,7 +154,7 @@ test('other failures are unavailable: server errors, unreadable or unexpected an
     () => ({ text: 'not json' }),
     () => ({ body: null }),
     () => ({ body: [1, 2] }),
-    () => ({ body: { Response: 'False', Error: 'Error getting data.' } }),
+    () => ({ status: 502, body: { Response: 'False', Error: 'Error getting data.' } }),
   ];
   for (const respond of responders) {
     const { fetch } = fakeFetch(respond);
@@ -187,7 +203,7 @@ test('a custom base address is used as given', async () => {
 
 test('no fixture holds a key', () => {
   for (const name of ['omdb-movie-tt0133093', 'omdb-series-tt0944947', 'omdb-no-rating',
-    'omdb-error-incorrect-id', 'omdb-error-invalid-key', 'omdb-error-limit']) {
+    'omdb-error-incorrect-id', 'omdb-error-getting-data', 'omdb-error-invalid-key', 'omdb-error-limit']) {
     const text = readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8');
     assert.doesNotMatch(text, /apikey/i, name);
   }

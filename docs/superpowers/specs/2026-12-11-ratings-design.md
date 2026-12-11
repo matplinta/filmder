@@ -25,7 +25,10 @@ sample starter list.
 - found: `"imdbRating": "8.7"` (or `"N/A"`), and
   `"Ratings": [{ "Source": "Rotten Tomatoes", "Value": "83%" }, …]`; series usually have
   no Rotten Tomatoes entry;
-- unknown or malformed id: HTTP 200 with `{ "Response": "False", "Error": "Incorrect IMDb ID." }`;
+- malformed or overlong id: HTTP 200 with `{ "Response": "False", "Error": "Incorrect IMDb ID." }`;
+- well-formed id OMDb does not have (e.g. `tt9999998`): HTTP 200 with
+  `{ "Response": "False", "Error": "Error getting data." }`; the server treats every HTTP 200 with
+  `"Response": "False"` other than the two below as "OMDb has no such title";
 - wrong key: HTTP 401 with `{ "Response": "False", "Error": "Invalid API key!" }`;
 - daily limit used up (1,000 requests on a free key): HTTP 401 with
   `{ "Response": "False", "Error": "Request limit reached!" }`.
@@ -73,7 +76,9 @@ kept by Undo of a delete. A title without an IMDb id never gets them.
   - it writes only the three fields, does not change `updatedAt`, and only if the title
     still exists with the same IMDb id;
   - an answered lookup stores what it found (either value may be null) and `ratingsAt`;
-  - "Incorrect IMDb ID": store nulls and `ratingsAt`, so it is not asked again for 30 days;
+  - OMDb has no such title ("Incorrect IMDb ID.", "Error getting data." or any other HTTP 200
+    `"Response": "False"` that is not about the key or the limit): store nulls and `ratingsAt`,
+    so it is not asked again for 30 days (the same on add and re-match);
   - no key, key rejected or daily limit reached: stop the pass, one log line; the next pass
     carries on;
   - three failures in a row: stop the pass;
