@@ -21,7 +21,17 @@
   "imdbVotes": "2,400,000",
   "imdbID": "tt0944947",
   "Type": "series",
-  "totalSeasons": "8",
+  "tomatoMeter": "N/A",
+  "tomatoImage": "N/A",
+  "tomatoRating": "N/A",
+  "tomatoReviews": "N/A",
+  "tomatoFresh": "N/A",
+  "tomatoRotten": "N/A",
+  "tomatoConsensus": "N/A",
+  "tomatoUserMeter": "N/A",
+  "tomatoUserRating": "N/A",
+  "tomatoUserReviews": "N/A",
   "tomatoURL": "N/A",
+  "totalSeasons": "8",
   "Response": "True"
 }
