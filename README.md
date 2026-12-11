@@ -268,7 +268,9 @@ changes the database format (a copy is saved as `filmder.db.before-v3` first).
 this update asks OMDb once more for every title with an IMDb id, to learn each title's Rotten
 Tomatoes page; the ratings already shown stay meanwhile, and a list of more than 1,000 such
 titles carries on with the next day's pass (the free key's daily limit). Until then, and for
-titles without a known page, the link searches Rotten Tomatoes for the title.
+titles without a known page, the link searches Rotten Tomatoes for the title. Importing an
+export made before 0.4.0 works the same way: its titles keep their ratings and are asked
+again by the next pass.
 
 ### Backup
 
@@ -460,7 +462,8 @@ from OMDb's e-mail) needs single quotes: `OMDB_API_KEY='http://www.omdbapi.com/?
   id (titles added by hand never get ratings).
 - The Rotten Tomatoes link opens a search instead of the title's page: OMDb has no page
   address for it (most series), the title has no IMDb id, OMDb is not configured, or, just
-  after updating to 0.4.0, the ratings pass has not reached the title yet.
+  after updating to 0.4.0 or importing an export made before it, the ratings pass has not
+  reached the title yet.
 
 **After a rollback** (the log says "… was written by a newer version of Filmder (schema
 version N …)")

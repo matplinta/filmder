@@ -6,6 +6,10 @@
   (1em), as wide as the mark needs; set --rating-icon-h on a parent for another height.
   Decorative (aria-hidden): whatever shows it carries the accessible text (format.js
   RATING_LABELS). An unknown source draws nothing.
+  The "IMDb" and "TMDB" lettering is part of the drawing, not interface text, so it is not in the
+  dictionary (the exception in AGENTS.md). It is SVG text with its own font stack and size, and
+  textLength squeezes or stretches it to the badge's width whatever font the device picks, so it
+  never runs past the badge's edge.
 
   Props:
     source  'imdb' | 'rt' | 'tmdb' (ratingsRow()'s `source`)

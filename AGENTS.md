@@ -120,8 +120,8 @@ added to `deploy/filmder.env.example` and the README's settings table.
   (`server/ratings.js`): after start-up, after an import and every 24 hours, titles with an IMDb
   id whose `ratingsAt` is null or older than 30 days, one every 250 ms, each at most once per
   pass. Each lookup is one request with `tomatoes=true` and gives the IMDb rating, the Rotten
-  Tomatoes score and the Rotten Tomatoes page address (`rtUrl`, kept only as https on
-  rottentomatoes.com; the browser checks it again before linking to it). Browsing never calls
+  Tomatoes score and the Rotten Tomatoes page address (`rtUrl`, stored only as https on
+  rottentomatoes.com, an http address upgraded; the browser checks it again before linking to it). Browsing never calls
   it. See `docs/superpowers/specs/2026-12-11-ratings-design.md`.
 - Posters are loaded by the browser from `image.tmdb.org`; the server stores only
   the poster path, never image files.
@@ -132,7 +132,10 @@ added to `deploy/filmder.env.example` and the README's settings table.
   whose keys start with `<area>.`. `web/src/lib/en.js` and `pl.js` merge the partials.
   Each pair must have identical keys, a key lives in one partial only, common keys never
   carry an area prefix, and every key must be used by the interface (no leftovers);
-  `web/test/i18n.test.js` enforces all of this.
+  `web/test/i18n.test.js` enforces all of this. The one exception is lettering that is part of
+  a drawn source mark (the "IMDb" and "TMDB" badges in `RatingIcon.svelte`): brand names in a
+  decorative, `aria-hidden` drawing, the same in every language; the accessible text around
+  such a mark still comes from the dictionary.
 - `web/src/lib/*.js` (except `state.svelte.js` and `ui.svelte.js`, which use runes) must
   import cleanly under plain Node: no Svelte imports, no browser globals at import time.
 - Dark theme only. Phone first (390×844), with a proper desktop layout.
