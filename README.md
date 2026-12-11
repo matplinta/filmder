@@ -33,6 +33,9 @@ Posters and metadata come from TMDB; the artwork belongs to its owners.
 - **Detail sheet:** the full overview, director or creator, the cast with photos and the
   characters they play, where to watch it in your country (streaming first, then rent and
   buy), and links to the title's TMDB and IMDb pages.
+- **Ratings:** the IMDb rating and the Rotten Tomatoes critics score next to TMDB's own score,
+  with a free [OMDb](https://www.omdbapi.com/) API key (optional). They are fetched when a
+  title is added and refreshed in the background about once a month.
 - **Find in Radarr / Find in Sonarr:** opens your own Radarr or Sonarr already searching for
   the title (by TMDB or TVDB id), if you give their addresses.
 - **List:** every title in a searchable poster grid, with to watch, watched and all.
@@ -67,6 +70,7 @@ Create `.env` in the project folder (it is git-ignored; never commit it):
 ```sh
 TMDB_API_KEY=<your TMDB v3 API key>
 # optional:
+OMDB_API_KEY=<your OMDb API key>   # IMDb and Rotten Tomatoes ratings; free from omdbapi.com
 RADARR_URL=http://192.168.1.20:7878
 SONARR_URL=http://192.168.1.20:8989
 WATCH_REGION=PL
@@ -94,7 +98,7 @@ npm run build && npm start   # http://localhost:8080
 | `npm run deploy -- <ssh-target>` | package, copy to the server and install (see below) |
 | `npm run seed:sample` | regenerate the sample list `seed/seed.json` from `seed/sample-titles.json` (calls TMDB) |
 
-`npm run package` refuses to build an archive that contains the TMDB key from `.env`. In a
+`npm run package` refuses to build an archive that contains the TMDB or OMDb key from `.env`. In a
 checkout without its own `.env` (a second clone or a worktree) it skips that check and says
 so; point it at the right file with `PACKAGE_ENV_FILE`, e.g.
 `PACKAGE_ENV_FILE=../filmder/.env npm run package`. Every archive carries a build stamp
@@ -173,11 +177,11 @@ spaces and passed to both `ssh` and `scp`, so give a non-standard SSH port as
 command prints the `ssh … true` line to run to see why (wrong key, host or port).
 
 On the first install the script creates `/etc/filmder.env` with an empty TMDB key and
-says so. Put the key in (and the Radarr and Sonarr addresses, if you use them), on the
-server:
+says so. Put the key in (and, if you use them, the OMDb key for ratings and the Radarr and
+Sonarr addresses), on the server:
 
 ```sh
-vi /etc/filmder.env          # TMDB_API_KEY=<your key>
+vi /etc/filmder.env          # TMDB_API_KEY=<your key>, optionally OMDB_API_KEY=<your OMDb key>
 rc-service filmder restart
 ```
 
@@ -207,7 +211,7 @@ ssh root@192.168.1.50
 ```
 
 Replace `<version>` with the version in `package.json` (the file name `npm run package`
-printed, e.g. `filmder-0.2.0.tgz`). Add `-i <key file>` to `scp` and `ssh` if the server
+printed, e.g. `filmder-0.3.0.tgz`). Add `-i <key file>` to `scp` and `ssh` if the server
 does not accept your default key, as with `DEPLOY_SSH_OPTS` above.
 
 ```sh
@@ -246,6 +250,16 @@ After an update from 0.1.x to 0.2.0 the app fetches the cast's photos and roles 
 titles already on the list, in the background (one title every 250 ms, a minute or so for a
 list of a hundred or two); the log then has one line such as
 `Cast fill-in: 120 of 120 titles filled in`.
+
+0.3.0 adds IMDb and Rotten Tomatoes ratings, which need a new, optional setting:
+`OMDB_API_KEY` (a free key from [omdbapi.com](https://www.omdbapi.com/apikey.aspx); activate
+it with the link in OMDb's e-mail). Add it to `/etc/filmder.env` and restart the service.
+With the key set, the app looks up the ratings of the titles already on the list in the
+background (one title every 250 ms, a minute or two for a list of a hundred or two); the log
+then has one line such as `Ratings from OMDb: 120 of 120 titles updated`. The same pass runs
+after every start, after an import and once a day, and asks only for titles never looked up
+or looked up more than 30 days ago. Without the key nothing changes. The update also
+changes the database format (a copy is saved as `filmder.db.before-v3` first).
 
 ### Backup
 
@@ -356,12 +370,14 @@ Restart the service after a change.
 | `PORT` | `8080` | `80` | port to listen on; a value that is not a port means `8080`, with a warning in the log |
 | `DATA_DIR` | `./data` | `/var/lib/filmder` | folder for `filmder.db` |
 | `TMDB_API_KEY` | – | your key | TMDB v3 API key; needed to add titles and for "where to watch" |
+| `OMDB_API_KEY` | – | your key, optional | OMDb API key (free from omdbapi.com); enables IMDb and Rotten Tomatoes ratings. The whole example address from OMDb's e-mail also works: its `apikey=` value is used |
 | `RADARR_URL` | – | e.g. `http://192.168.1.20:7878` | Radarr address for "Find in Radarr"; empty hides the link |
 | `SONARR_URL` | – | e.g. `http://192.168.1.20:8989` | Sonarr address for "Find in Sonarr"; empty hides the link |
 | `WATCH_REGION` | `PL` | `PL` | country for "where to watch" (two-letter code, e.g. `US`, `GB`, `DE`) |
 
 Keep to simple `KEY=value` lines in `/etc/filmder.env` (no spaces around `=`); the
-service script reads it as a shell file.
+service script reads it as a shell file. A value with `&` in it (such as an address pasted
+from OMDb's e-mail) needs single quotes: `OMDB_API_KEY='http://www.omdbapi.com/?i=…&apikey=…'`.
 
 ### Troubleshooting
 
@@ -409,6 +425,29 @@ service script reads it as a shell file.
   prints 0 when it is reachable). A DNS-level ad blocker that blocks
   `themoviedb.org` or `image.tmdb.org` breaks searching or posters.
 
+**Ratings are missing** (the detail sheet shows only TMDB's score)
+
+- Open http://filmder.lan/api/config: `"omdbConfigured": false` means `OMDB_API_KEY` is
+  empty, or the service was not restarted after setting it; the log's start-up line then ends
+  with `OMDb not configured`. An address pasted without quotes is cut off at its `&` when
+  the service reads `/etc/filmder.env`, which leaves the key empty: put just the key, or the
+  address in single quotes. "Warning: OMDB_API_KEY looks like an address without an apikey
+  value" means the pasted address has no key in it.
+- The key is wrong or not yet activated (OMDb sends an activation link by e-mail): the log has
+  `Ratings from OMDb: 0 of 120 titles updated; stopped: OMDb rejected the API key (check
+  OMDB_API_KEY)`, and each title added meanwhile a line such as `POST /api/items: no ratings
+  from OMDb for tt0133093: OMDb rejected the API key (check OMDB_API_KEY)`. Fix the key and
+  restart; the pass after the start fills everything in.
+- The free key's daily limit (1,000 requests) is used up: `…; stopped: OMDb's daily request
+  limit is reached; the next pass carries on`. Nothing to do: the next day's pass continues
+  where this one stopped.
+- OMDb cannot be reached: lines such as `Ratings from OMDb: 0 of 120 titles updated, 3 failed;
+  stopped: 3 failures in a row, the last: OMDb could not be reached (TimeoutError); the next
+  pass tries again`. Check `wget -q --spider https://www.omdbapi.com; echo $?` on the server.
+- A title can lack a rating for good reasons: IMDb has none yet (new releases), Rotten
+  Tomatoes has no score for it (most series), or the title has no IMDb id (titles added by
+  hand never get ratings).
+
 **After a rollback** (the log says "… was written by a newer version of Filmder (schema
 version N …)")
 
@@ -418,7 +457,7 @@ made after the update is lost:
 
 ```sh
 rc-service filmder stop
-cp /var/lib/filmder/filmder.db.before-v2 /var/lib/filmder/filmder.db   # the N from the log
+cp /var/lib/filmder/filmder.db.before-v3 /var/lib/filmder/filmder.db   # the N from the log
 chown filmder:filmder /var/lib/filmder/filmder.db
 rc-service filmder start
 ```
@@ -444,7 +483,7 @@ change made since (titles added, watched, notes) is gone, unless you *Import* an
 
 **Which version is running?** http://filmder.lan/api/config shows `version` and `build`
 (the git commit and time the archive was built), and the log's start-up line says the same:
-`Filmder 0.2.0 (build abc1234, 2026-12-11T10:00:00.000Z) listening on …`. A phone that
+`Filmder 0.3.0 (build abc1234, 2026-12-11T10:00:00.000Z) listening on …`. A phone that
 still shows an old interface after an update picks up the new one when the app is next
 opened.
 
@@ -460,7 +499,9 @@ The server is plain JavaScript on Node.js 24 (ES modules, no build step): a
 `@hono/node-server`, with no native add-ons, so the archive built on any machine runs
 unchanged on Alpine. Metadata is fetched from TMDB when a title is added and stored as
 text; browsing never calls TMDB, and posters and photos are loaded by the browser straight
-from TMDB's image server, so the server stores no images.
+from TMDB's image server, so the server stores no images. With an OMDb key, the IMDb and
+Rotten Tomatoes ratings are looked up by IMDb id in the same way: when a title is added,
+then in a background pass that refreshes them after 30 days.
 
 The front end is Svelte 5 built with Vite into static files that the same server serves;
 hand-written CSS, no UI framework, interface text in English and Polish dictionaries. There
@@ -473,7 +514,10 @@ expose it to the open internet.** The design documents are in
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Film and series
 data, posters and photos come from [TMDB](https://www.themoviedb.org/); "where to watch"
-data comes from JustWatch through TMDB.
+data comes from JustWatch through TMDB. Ratings data comes from the
+[OMDb API](https://www.omdbapi.com/), which serves it under the
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) licence; IMDb and Rotten
+Tomatoes are trademarks of their respective owners, who do not endorse Filmder.
 
 Copyright (C) 2026 Mateusz Plinta
 

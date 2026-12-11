@@ -268,11 +268,15 @@ One table of titles. Fields:
 | tags | the owner's free-text labels |
 | watched_at | empty means "to watch" |
 | added_at, updated_at | |
+| imdb_rating, rt_score | IMDb rating (0–10, one decimal) and Rotten Tomatoes critics score (0–100) from OMDb; empty when unknown or without an IMDb id |
+| ratings_at | when OMDb last answered for the title; empty means never asked |
 
 Everything TMDB-derived is fetched once, when the title is added or re-matched,
 and stored as text. Browsing never calls TMDB. (Since 0.2.0 one exception: a
 one-time background fill-in of `cast_info` for older titles, described in
-`2026-12-11-cast-portraits-design.md`.)
+`2026-12-11-cast-portraits-design.md`.) The IMDb and Rotten Tomatoes ratings (0.3.0, optional
+`OMDB_API_KEY`) come from OMDb on add and re-match and from a background pass that refreshes them
+after 30 days; see `2026-12-11-ratings-design.md`.
 
 ### Server interface
 

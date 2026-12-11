@@ -19,7 +19,7 @@ that list up to date. One shared pile, no accounts, no login, plain HTTP on the 
 | `npm run dev:web` | Vite dev server for the front end, proxies `/api` to 8080 |
 | `npm run build` | build the front end into `web/dist` |
 | `npm start` | serve the API and the built front end (restart after a build) |
-| `npm run package` | build `filmder-<version>.tgz` (the deployable archive) via `build/filmder`, with the build stamp `build.json`; checks the TMDB key from `.env` (or `PACKAGE_ENV_FILE=<path>`) is not inside |
+| `npm run package` | build `filmder-<version>.tgz` (the deployable archive) via `build/filmder`, with the build stamp `build.json`; checks the TMDB and OMDb keys from `.env` (or `PACKAGE_ENV_FILE=<path>`) are not inside |
 | `npm run deploy -- root@<container address>` | package, copy to the server, run `deploy/install.sh` there; extra `ssh`/`scp` options in `DEPLOY_SSH_OPTS` (e.g. `-i ~/.ssh/id_ed25519_filmder`; a port as `-o Port=2222`, never `-p`) |
 | `npm run seed:sample` | regenerate `seed/seed.json` from `seed/sample-titles.json` (calls TMDB; needs the key in `.env`) |
 
@@ -33,14 +33,17 @@ server/            Node server (plain JavaScript, ES modules, no build step)
   items.js         item shape, cleaning and validation rules (number ranges included)
   db.js            SQLite storage (node:sqlite), schema version, migration steps, pre-migration copy
   tmdb.js          TMDB client: search, details, streaming providers
-  backfill.js      background fill-in of castInfo for titles stored before it existed
+  omdb.js          OMDb client: IMDb rating and Rotten Tomatoes score by IMDb id
+  pass.js          the background pass runner (one title at a time, 250 ms apart, one pass at a time)
+  backfill.js      background fill-in of castInfo for titles stored before it existed (on pass.js)
+  ratings.js       background ratings pass: OMDb lookups for titles never asked or asked >30 days ago (on pass.js)
   match.js         pasted-line parsing and candidate ranking
   app.js           Hono app with every /api route (body limits, JSON-only bodies, no-store)
   static.js        the built web app: files, cache headers, index.html fallback, plain 404
   spa.js           which paths get the index.html fallback (pure)
   seed.js          one-time load of seed/seed.json
   index.js         entry point
-  test/            one test file per module (+ helpers.js, fixtures/ with recorded TMDB answers)
+  test/            one test file per module (+ helpers.js, fixtures/ with recorded TMDB and OMDb answers)
 web/               Svelte 5 + Vite front end (index.html, vite.config.js)
   src/App.svelte   the shell; src/main.js mounts it
   src/lib/         plain JS logic (testable with node --test) + state.svelte.js (list, settings,
@@ -80,6 +83,7 @@ added to `deploy/filmder.env.example` and the README's settings table.
 | `PORT` | `8080` | port to listen on (`80` on the server); not a port → `8080` and a warning in the log |
 | `DATA_DIR` | `./data` | where `filmder.db` lives |
 | `TMDB_API_KEY` | – | TMDB v3 API key |
+| `OMDB_API_KEY` | – | OMDb API key, optional: IMDb and Rotten Tomatoes ratings; a pasted address (`…?i=tt…&apikey=<key>`) gives its `apikey` value |
 | `RADARR_URL`, `SONARR_URL` | – | base addresses for the "Find in Radarr/Sonarr" links |
 | `WATCH_REGION` | `PL` | country for "where to watch" |
 
@@ -90,8 +94,11 @@ added to `deploy/filmder.env.example` and the README's settings table.
   add-ons: the package is built on Windows and runs on Alpine Linux. Anything else
   is a dev dependency and needs a reason.
 - SQLite only through the built-in `node:sqlite`.
-- The TMDB key never appears in a response, log line, test fixture or commit.
-- Tests never call the real TMDB; the client takes an injected `fetch`.
+- The TMDB and OMDb keys never appear in a response, log line, test fixture or commit. Both
+  travel in the query string, so an error from either client keeps only the failure's name,
+  never its message or the request URL. `/api/config` says only `tmdbConfigured` and
+  `omdbConfigured`.
+- Tests never call the real TMDB or OMDb; both clients take an injected `fetch`.
 - Resolve file paths from `import.meta.url`, never from the working directory
   (the service starts the process from `/`).
 - API errors are JSON: `{ "error": "<code>", "message": "<text>" }`. Request bodies must be
@@ -108,6 +115,11 @@ added to `deploy/filmder.env.example` and the README's settings table.
   streaming availability is looked up. Browsing never calls it. The one exception is the
   cast fill-in (`server/backfill.js`): after start-up and after an import, titles with a TMDB
   match and `castInfo` null are fetched once in the background, one every 250 ms.
+- OMDb (only with `OMDB_API_KEY`) is called only when a title with an IMDb id is added or
+  re-matched (one lookup, at most 4 seconds, never failing the request) and by the ratings pass
+  (`server/ratings.js`): after start-up, after an import and every 24 hours, titles with an IMDb
+  id whose `ratingsAt` is null or older than 30 days, one every 250 ms, each at most once per
+  pass. Browsing never calls it. See `docs/superpowers/specs/2026-12-11-ratings-design.md`.
 - Posters are loaded by the browser from `image.tmdb.org`; the server stores only
   the poster path, never image files.
 - Interface text is English and Polish. No string is hard-coded in a component;
