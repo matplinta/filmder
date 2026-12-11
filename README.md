@@ -32,10 +32,12 @@ Posters and metadata come from TMDB; the artwork belongs to its owners.
   visit, with a button to deal a new one), A–Z, or most recently added. Remembered per device.
 - **Detail sheet:** the full overview, director or creator, the cast with photos and the
   characters they play, where to watch it in your country (streaming first, then rent and
-  buy), and links to the title's TMDB and IMDb pages.
+  buy), and links to the title's TMDB, IMDb and Rotten Tomatoes pages (Rotten Tomatoes: the
+  title's own page when it is known, otherwise a search for the title).
 - **Ratings:** the IMDb rating and the Rotten Tomatoes critics score next to TMDB's own score,
-  with a free [OMDb](https://www.omdbapi.com/) API key (optional). They are fetched when a
-  title is added and refreshed in the background about once a month.
+  with a free [OMDb](https://www.omdbapi.com/) API key (optional). The card shows each one
+  as a small mark for its source and the score; the detail sheet names them. They are fetched
+  when a title is added and refreshed in the background about once a month.
 - **Find in Radarr / Find in Sonarr:** opens your own Radarr or Sonarr already searching for
   the title (by TMDB or TVDB id), if you give their addresses.
 - **List:** every title in a searchable poster grid, with to watch, watched and all.
@@ -211,7 +213,7 @@ ssh root@192.168.1.50
 ```
 
 Replace `<version>` with the version in `package.json` (the file name `npm run package`
-printed, e.g. `filmder-0.3.0.tgz`). Add `-i <key file>` to `scp` and `ssh` if the server
+printed, e.g. `filmder-0.4.0.tgz`). Add `-i <key file>` to `scp` and `ssh` if the server
 does not accept your default key, as with `DEPLOY_SSH_OPTS` above.
 
 ```sh
@@ -261,6 +263,13 @@ after every start, after an import and once a day, and asks only for titles neve
 or looked up more than 30 days ago. Without the key nothing changes. The update also
 changes the database format (a copy is saved as `filmder.db.before-v3` first).
 
+0.4.0 adds a Rotten Tomatoes link to the detail sheet and changes the database format again
+(a copy is saved as `filmder.db.before-v4` first). With an OMDb key, the first start after
+this update asks OMDb once more for every title with an IMDb id, to learn each title's Rotten
+Tomatoes page; the ratings already shown stay meanwhile, and a list of more than 1,000 such
+titles carries on with the next day's pass (the free key's daily limit). Until then, and for
+titles without a known page, the link searches Rotten Tomatoes for the title.
+
 ### Backup
 
 - **From the app:** the menu's *Export* downloads the whole list as one JSON file;
@@ -277,7 +286,7 @@ changes the database format (a copy is saved as `filmder.db.before-v3` first).
   `chown filmder:filmder /var/lib/filmder/filmder.db`, start the service.
 - **Automatic, before a format change:** when an update changes the database format, the
   app first saves the database as it was in `/var/lib/filmder/filmder.db.before-v<N>`
-  (`<N>` is the new format version, e.g. `filmder.db.before-v2`), replacing an older copy
+  (`<N>` is the new format version, e.g. `filmder.db.before-v4` for 0.4.0), replacing an older copy
   of the same name. If that copy cannot be written, the app does not start and changes
   nothing. It is what to put back after rolling the app back (see
   [Troubleshooting](#troubleshooting)); delete it once the new version has proved itself.
@@ -449,6 +458,9 @@ from OMDb's e-mail) needs single quotes: `OMDB_API_KEY='http://www.omdbapi.com/?
   Tomatoes has no score for it (most series), OMDb does not have the title at all (counted as
   "unknown to OMDb" in the log line and asked again after 30 days), or the title has no IMDb
   id (titles added by hand never get ratings).
+- The Rotten Tomatoes link opens a search instead of the title's page: OMDb has no page
+  address for it (most series), the title has no IMDb id, OMDb is not configured, or, just
+  after updating to 0.4.0, the ratings pass has not reached the title yet.
 
 **After a rollback** (the log says "… was written by a newer version of Filmder (schema
 version N …)")
@@ -459,7 +471,7 @@ made after the update is lost:
 
 ```sh
 rc-service filmder stop
-cp /var/lib/filmder/filmder.db.before-v3 /var/lib/filmder/filmder.db   # the N from the log
+cp /var/lib/filmder/filmder.db.before-v4 /var/lib/filmder/filmder.db   # the N from the log
 chown filmder:filmder /var/lib/filmder/filmder.db
 rc-service filmder start
 ```
@@ -485,7 +497,7 @@ change made since (titles added, watched, notes) is gone, unless you *Import* an
 
 **Which version is running?** http://filmder.lan/api/config shows `version` and `build`
 (the git commit and time the archive was built), and the log's start-up line says the same:
-`Filmder 0.3.0 (build abc1234, 2026-12-11T10:00:00.000Z) listening on …`. A phone that
+`Filmder 0.4.0 (build abc1234, 2026-12-11T10:00:00.000Z) listening on …`. A phone that
 still shows an old interface after an update picks up the new one when the app is next
 opened.
 
@@ -502,8 +514,8 @@ The server is plain JavaScript on Node.js 24 (ES modules, no build step): a
 unchanged on Alpine. Metadata is fetched from TMDB when a title is added and stored as
 text; browsing never calls TMDB, and posters and photos are loaded by the browser straight
 from TMDB's image server, so the server stores no images. With an OMDb key, the IMDb and
-Rotten Tomatoes ratings are looked up by IMDb id in the same way: when a title is added,
-then in a background pass that refreshes them after 30 days.
+Rotten Tomatoes ratings and the Rotten Tomatoes page address are looked up by IMDb id in the
+same way: when a title is added, then in a background pass that refreshes them after 30 days.
 
 The front end is Svelte 5 built with Vite into static files that the same server serves;
 hand-written CSS, no UI framework, interface text in English and Polish dictionaries. There

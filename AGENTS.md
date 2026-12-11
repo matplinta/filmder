@@ -33,7 +33,7 @@ server/            Node server (plain JavaScript, ES modules, no build step)
   items.js         item shape, cleaning and validation rules (number ranges included)
   db.js            SQLite storage (node:sqlite), schema version, migration steps, pre-migration copy
   tmdb.js          TMDB client: search, details, streaming providers
-  omdb.js          OMDb client: IMDb rating and Rotten Tomatoes score by IMDb id
+  omdb.js          OMDb client: IMDb rating, Rotten Tomatoes score and page address by IMDb id
   pass.js          the background pass runner (one title at a time, 250 ms apart, one pass at a time)
   backfill.js      background fill-in of castInfo for titles stored before it existed (on pass.js)
   ratings.js       background ratings pass: OMDb lookups for titles never asked or asked >30 days ago (on pass.js)
@@ -119,7 +119,10 @@ added to `deploy/filmder.env.example` and the README's settings table.
   re-matched (one lookup, at most 4 seconds, never failing the request) and by the ratings pass
   (`server/ratings.js`): after start-up, after an import and every 24 hours, titles with an IMDb
   id whose `ratingsAt` is null or older than 30 days, one every 250 ms, each at most once per
-  pass. Browsing never calls it. See `docs/superpowers/specs/2026-12-11-ratings-design.md`.
+  pass. Each lookup is one request with `tomatoes=true` and gives the IMDb rating, the Rotten
+  Tomatoes score and the Rotten Tomatoes page address (`rtUrl`, kept only as https on
+  rottentomatoes.com; the browser checks it again before linking to it). Browsing never calls
+  it. See `docs/superpowers/specs/2026-12-11-ratings-design.md`.
 - Posters are loaded by the browser from `image.tmdb.org`; the server stores only
   the poster path, never image files.
 - Interface text is English and Polish. No string is hard-coded in a component;
