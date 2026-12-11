@@ -145,9 +145,9 @@ export function fakeOmdb(answer = () => RATINGS) {
  * Lines the app logs go to `logs`; a failed TMDB search is retried at once; every call the app
  * makes to `onImported` (after a successful import) is counted in `imported.count`.
  * `omdb` (e.g. fakeOmdb()) is handed to the app as it is; without it the app has no OMDb client.
- * OMDb counts as configured only when `env` also has OMDB_API_KEY.
+ * OMDb counts as configured only when `env` also has OMDB_API_KEY. `now` replaces the app's clock.
  */
-export function setup({ env = { TMDB_API_KEY: KEY }, onImported, omdb, ratingsTimeoutMs, ...fakeOptions } = {}) {
+export function setup({ env = { TMDB_API_KEY: KEY }, onImported, omdb, ratingsTimeoutMs, now, ...fakeOptions } = {}) {
   const db = openDb(':memory:');
   const tmdb = fakeTmdb(fakeOptions);
   const config = loadConfig(env);
@@ -158,6 +158,7 @@ export function setup({ env = { TMDB_API_KEY: KEY }, onImported, omdb, ratingsTi
     tmdb,
     omdb,
     ratingsTimeoutMs,
+    now,
     config,
     log: (line) => logs.push(line),
     retryDelayMs: 0,

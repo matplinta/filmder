@@ -836,7 +836,7 @@ test('OMDb down: the add still answers 201 with null ratings and logs one line w
     assert.match(logs[0], /^POST \/api\/items: no ratings from OMDb for tt603: /);
     assert.equal(logs[0].includes(OMDB_KEY), false, logs[0]);
     assert.doesNotMatch(logs[0], /:\/\/|apikey/, logs[0]);
-    if (error instanceof OmdbError) assert.ok(logs[0].endsWith(error.message), logs[0]);
+    if (error instanceof OmdbError) assert.ok(logs[0].includes(error.message), logs[0]);
     assert.ok(!res.text.includes(OMDB_KEY));
   }
 });
@@ -947,4 +947,118 @@ test('PATCH cannot set the ratings', async () => {
   assert.equal(res.status, 200, res.text);
   assert.deepEqual(ratingsOf(res.body.item), ratingsOf(item));
   assert.deepEqual(ratingsOf(getItem(db, item.id)), ratingsOf(item));
+});
+
+test('re-matching to the same IMDb id keeps the stored ratings when the lookup fails', async () => {
+  let answer = RATINGS;
+  const { api, db } = setup({
+    env: WITH_OMDB,
+    omdb: fakeOmdb(() => answer),
+    metadata: { 'movie:604': { imdbId: 'tt603' } }, // another TMDB entry for the same IMDb title
+  });
+  const item = await add(api, { tmdbId: 603, mediaType: 'movie' });
+  assert.equal(item.imdbRating, 8.7);
+
+  answer = new OmdbError('unavailable', 'OMDb answered with HTTP 503');
+  const same = await api('POST', `/api/items/${item.id}/rematch`, { tmdbId: 603, mediaType: 'movie' });
+  assert.equal(same.status, 200, same.text);
+  assert.deepEqual(ratingsOf(same.body.item), ratingsOf(item), 'refreshing the same title keeps them');
+
+  const sameImdb = await api('POST', `/api/items/${item.id}/rematch`, { tmdbId: 604, mediaType: 'movie' });
+  assert.deepEqual(ratingsOf(sameImdb.body.item), ratingsOf(item), 'another TMDB entry with the same IMDb id keeps them');
+  assert.deepEqual(ratingsOf(getItem(db, item.id)), ratingsOf(item));
+});
+
+test('re-matching to another IMDb id clears the stored ratings when the lookup fails', async () => {
+  let answer = RATINGS;
+  const { api } = setup({ env: WITH_OMDB, omdb: fakeOmdb(() => answer), metadata: { 'movie:9': { imdbId: null } } });
+  const item = await add(api, { tmdbId: 603, mediaType: 'movie' });
+  answer = new OmdbError('unavailable', 'OMDb answered with HTTP 503');
+
+  const other = await api('POST', `/api/items/${item.id}/rematch`, { tmdbId: 604, mediaType: 'movie' });
+  assert.deepEqual(ratingsOf(other.body.item), NO_RATINGS);
+
+  answer = RATINGS;
+  await api('POST', `/api/items/${item.id}/rematch`, { tmdbId: 603, mediaType: 'movie' });
+  answer = new OmdbError('unavailable', 'OMDb answered with HTTP 503');
+  const none = await api('POST', `/api/items/${item.id}/rematch`, { tmdbId: 9, mediaType: 'movie' });
+  assert.deepEqual(ratingsOf(none.body.item), NO_RATINGS, 'a title without an IMDb id');
+});
+
+/** A settable clock for the app. */
+const clockAt = (ms) => { const clock = { ms, now: () => clock.ms }; return clock; };
+const MINUTE = 60_000;
+
+test('after OMDb rejects the key, adds skip OMDb for an hour: 200 adds make 1 request and 1 log line', async () => {
+  for (const code of ['key_rejected', 'limit']) {
+    const clock = clockAt(Date.parse('2026-06-01T12:00:00Z'));
+    const error = new OmdbError(code, code === 'limit' ? "OMDb's daily request limit is reached" : 'OMDb rejected the API key (check OMDB_API_KEY)');
+    let answer = error;
+    const { api, omdb, logs } = setup({ env: WITH_OMDB, omdb: fakeOmdb(() => answer), now: clock.now });
+
+    for (let n = 1; n <= 200; n += 1) {
+      const item = await add(api, { tmdbId: n, mediaType: 'movie' });
+      assert.deepEqual(ratingsOf(item), NO_RATINGS);
+    }
+    assert.equal(omdb.calls.length, 1, code);
+    assert.equal(logs.length, 1, code);
+    assert.match(logs[0], /no OMDb lookups on add or re-match for 60 minutes/);
+    assert.equal(logs[0].includes(OMDB_KEY), false);
+
+    clock.ms += 60 * MINUTE - 1;
+    await add(api, { tmdbId: 201, mediaType: 'movie' });
+    assert.equal(omdb.calls.length, 1, 'still paused just before the hour');
+
+    clock.ms += 1;
+    answer = RATINGS;
+    assert.equal((await add(api, { tmdbId: 202, mediaType: 'movie' })).imdbRating, 8.7, 'asked again after the hour');
+    assert.equal(omdb.calls.length, 2);
+  }
+});
+
+test('a hung OMDb costs adds at most 3 times the limit, then nothing for 5 minutes', async () => {
+  const clock = clockAt(Date.parse('2026-06-01T12:00:00Z'));
+  const hung = new Promise(() => {});
+  let answer = hung;
+  const { api, omdb, logs } = setup({ env: WITH_OMDB, omdb: fakeOmdb(() => answer), ratingsTimeoutMs: 50, now: clock.now });
+
+  const started = Date.now();
+  for (let n = 1; n <= 10; n += 1) await add(api, { tmdbId: n, mediaType: 'movie' });
+  assert.ok(Date.now() - started < 1000, `took ${Date.now() - started} ms`);
+  assert.equal(omdb.calls.length, 3);
+  assert.equal(logs.length, 3);
+  assert.doesNotMatch(logs[1], /no OMDb lookups/);
+  assert.match(logs[2], /did not answer within .*; no OMDb lookups on add or re-match for 5 minutes/);
+
+  clock.ms += 5 * MINUTE;
+  answer = RATINGS;
+  assert.equal((await add(api, { tmdbId: 11, mediaType: 'movie' })).imdbRating, 8.7);
+  assert.equal(omdb.calls.length, 4);
+});
+
+test('an answer resets the count of failures in a row, also a "no such title" one', async () => {
+  const clock = clockAt(Date.parse('2026-06-01T12:00:00Z'));
+  const down = new OmdbError('unavailable', 'OMDb answered with HTTP 503');
+  const answers = [down, down, RATINGS, down, down, new OmdbError('not_found', 'OMDb has no such title'), down, down];
+  const { api, omdb, logs } = setup({ env: WITH_OMDB, omdb: fakeOmdb(() => answers.shift() ?? down), now: clock.now });
+
+  for (let n = 1; n <= 8; n += 1) await add(api, { tmdbId: n, mediaType: 'movie' });
+  assert.equal(omdb.calls.length, 8, 'never three failures in a row');
+  assert.ok(logs.every((line) => !/no OMDb lookups/.test(line)), logs.join('\n'));
+  await add(api, { tmdbId: 9, mediaType: 'movie' }); // the third in a row: the pause starts
+  await add(api, { tmdbId: 10, mediaType: 'movie' });
+  assert.equal(omdb.calls.length, 9);
+});
+
+test('a re-match during a pause keeps the stored ratings of the same IMDb id', async () => {
+  const clock = clockAt(Date.parse('2026-06-01T12:00:00Z'));
+  let answer = RATINGS;
+  const { api, omdb } = setup({ env: WITH_OMDB, omdb: fakeOmdb(() => answer), now: clock.now });
+  const item = await add(api, { tmdbId: 603, mediaType: 'movie' });
+  answer = new OmdbError('key_rejected', 'OMDb rejected the API key (check OMDB_API_KEY)');
+  await add(api, { tmdbId: 2, mediaType: 'movie' }); // the pause starts
+
+  const res = await api('POST', `/api/items/${item.id}/rematch`, { tmdbId: 603, mediaType: 'movie' });
+  assert.deepEqual(ratingsOf(res.body.item), ratingsOf(item));
+  assert.equal(omdb.calls.length, 2, 'not asked during the pause');
 });

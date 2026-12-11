@@ -435,8 +435,9 @@ from OMDb's e-mail) needs single quotes: `OMDB_API_KEY='http://www.omdbapi.com/?
   value" means the pasted address has no key in it.
 - The key is wrong or not yet activated (OMDb sends an activation link by e-mail): the log has
   `Ratings from OMDb: 0 of 120 titles updated; stopped: OMDb rejected the API key (check
-  OMDB_API_KEY)`, and each title added meanwhile a line such as `POST /api/items: no ratings
-  from OMDb for tt0133093: OMDb rejected the API key (check OMDB_API_KEY)`. Fix the key and
+  OMDB_API_KEY)`, and the first title added meanwhile a line such as `POST /api/items: no
+  ratings from OMDb for tt0133093: OMDb rejected the API key (check OMDB_API_KEY); no OMDb
+  lookups on add or re-match for 60 minutes (the ratings pass fills them in)`. Fix the key and
   restart; the pass after the start fills everything in.
 - The free key's daily limit (1,000 requests) is used up: `…; stopped: OMDb's daily request
   limit is reached; the next pass carries on`. Nothing to do: the next day's pass continues

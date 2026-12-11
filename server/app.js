@@ -40,6 +40,15 @@ const RETRY_DELAY_MS = 500;
 /** How long an add or re-match waits for OMDb's ratings before it goes on without them. */
 const RATINGS_TIMEOUT_MS = 4000;
 const NO_RATINGS = Object.freeze({ imdbRating: null, rtScore: null, ratingsAt: null });
+/**
+ * After OMDb refuses (no key, key rejected, daily limit), adds and re-matches stop asking it for
+ * an hour; after 3 failures or timeouts in a row, for 5 minutes. The ratings pass fills in what
+ * they skipped.
+ */
+const REFUSED_PAUSE_MS = 60 * 60 * 1000;
+const UNAVAILABLE_PAUSE_MS = 5 * 60 * 1000;
+const MAX_UNAVAILABLE_IN_A_ROW = 3;
+const REFUSALS = new Set(['not_configured', 'key_rejected', 'limit']);
 
 class NotFoundError extends Error {
   constructor(message = 'That title is not on the list (it may have been deleted)') {
@@ -142,18 +151,19 @@ function localDate(d) {
  *           omdb?: { ratings: ReturnType<import('./omdb.js').createOmdb>['ratings'] } | null,
  *           config: ReturnType<import('./config.js').loadConfig>,
  *           log?: (line: string) => void, retryDelayMs?: number, ratingsTimeoutMs?: number,
- *           onImported?: () => void }} deps
+ *           now?: () => number, onImported?: () => void }} deps
  *   omdb: the OMDb client; ratings are looked up on add and re-match only when it is given and
  *     config.omdbApiKey is set.
  *   log: where TMDB and OMDb failures are reported (stderr by default); messages never hold a key.
  *   retryDelayMs: the wait before a pasted line's failed search is tried again.
  *   ratingsTimeoutMs: how long an add or re-match waits for OMDb (4 s by default).
+ *   now: the clock (ms), for ratingsAt and the pauses after OMDb refused or failed.
  *   onImported: called after an import replaced the list (to ask for the background passes, see
  *     backfill.js and ratings.js); not awaited, and a failure in it is logged, never sent to the client.
  */
 export function createApp({
   db, tmdb, omdb = null, config, log = (line) => console.error(line), retryDelayMs = RETRY_DELAY_MS,
-  ratingsTimeoutMs = RATINGS_TIMEOUT_MS, onImported = () => {},
+  ratingsTimeoutMs = RATINGS_TIMEOUT_MS, now = Date.now, onImported = () => {},
 }) {
   const app = new Hono();
 
@@ -204,14 +214,27 @@ export function createApp({
     return metadata;
   }
 
+  /** Add-time lookups are skipped until this time (ms); see REFUSED_PAUSE_MS. */
+  let omdbPausedUntil = 0;
+  let omdbUnavailableInARow = 0;
+
+  /** Ratings looked up just now (`imdbRating` and `rtScore` may be null), cleaned. */
+  function answered(imdbId, imdbRating, rtScore) {
+    const at = now();
+    return cleanRatings({ imdbId, imdbRating, rtScore, ratingsAt: new Date(at).toISOString() }, { now: at });
+  }
+
   /**
    * The IMDb rating and Rotten Tomatoes score for a title being added or re-matched: one OMDb
-   * lookup of at most `ratingsTimeoutMs`. No IMDb id or no OMDb gives no ratings without asking.
-   * Never throws: a failure leaves the three fields null (the ratings pass picks the title up
-   * later) and logs one line, without the key or a URL. An id OMDb does not know counts as asked.
+   * lookup of at most `ratingsTimeoutMs`. A title without an IMDb id has none (NO_RATINGS).
+   * Null when there is no fresh answer: OMDb is not configured, paused, or the lookup failed (the
+   * caller decides what stays; the ratings pass picks the title up later). Never throws; a failure
+   * logs one line, without the key or a URL. A title OMDb does not have counts as answered.
+   * @returns {Promise<{ imdbRating: number|null, rtScore: number|null, ratingsAt: string|null }|null>}
    */
   async function lookupRatings(imdbId, c) {
-    if (!imdbId || !omdb || !config.omdbApiKey) return { ...NO_RATINGS };
+    if (!imdbId) return { ...NO_RATINGS };
+    if (!omdb || !config.omdbApiKey || now() < omdbPausedUntil) return null;
     let timer;
     const timeout = new Promise((resolve, reject) => {
       timer = setTimeout(() => {
@@ -222,17 +245,32 @@ export function createApp({
     const asked = Promise.resolve().then(() => omdb.ratings(imdbId, { timeoutMs: ratingsTimeoutMs }));
     try {
       const answer = await Promise.race([asked, timeout]);
-      return cleanRatings({
-        imdbId, imdbRating: answer?.imdbRating, rtScore: answer?.rtScore, ratingsAt: new Date().toISOString(),
-      });
+      omdbUnavailableInARow = 0;
+      return answered(imdbId, answer?.imdbRating, answer?.rtScore);
     } catch (err) {
       if (err instanceof OmdbError && err.code === 'not_found') {
-        return cleanRatings({ imdbId, imdbRating: null, rtScore: null, ratingsAt: new Date().toISOString() });
+        omdbUnavailableInARow = 0;
+        return answered(imdbId, null, null);
       }
+      let pauseMs = 0;
+      if (err instanceof OmdbError && REFUSALS.has(err.code)) {
+        pauseMs = REFUSED_PAUSE_MS;
+        omdbUnavailableInARow = 0;
+      } else {
+        omdbUnavailableInARow += 1;
+        if (omdbUnavailableInARow >= MAX_UNAVAILABLE_IN_A_ROW) {
+          pauseMs = UNAVAILABLE_PAUSE_MS;
+          omdbUnavailableInARow = 0;
+        }
+      }
+      if (pauseMs) omdbPausedUntil = now() + pauseMs;
       // Only an OmdbError's own message is safe: any other error may carry the request URL.
       const reason = err instanceof OmdbError ? err.message : (typeof err?.name === 'string' ? err.name : 'Error');
-      log(`${c.req.method} ${c.req.path}: no ratings from OMDb for ${imdbId}: ${reason}`);
-      return { ...NO_RATINGS };
+      const pause = pauseMs
+        ? `; no OMDb lookups on add or re-match for ${pauseMs / 60_000} minutes (the ratings pass fills them in)`
+        : '';
+      log(`${c.req.method} ${c.req.path}: no ratings from OMDb for ${imdbId}: ${reason}${pause}`);
+      return null;
     } finally {
       clearTimeout(timer);
     }
@@ -248,7 +286,7 @@ export function createApp({
     const user = readUserFields(body);
     assertNotListed(ref);
     const metadata = await fetchMetadata(ref);
-    const ratings = await lookupRatings(metadata.imdbId, c);
+    const ratings = (await lookupRatings(metadata.imdbId, c)) ?? NO_RATINGS;
     const item = insertItem(db, validateItem({ ...metadata, ...ratings, ...user }));
     return c.json({ item }, 201);
   });
@@ -296,8 +334,15 @@ export function createApp({
     const ref = readTmdbRef(await readBody(c));
     assertNotListed(ref, id);
     const metadata = await fetchMetadata(ref);
-    // The old title's ratings never stay: replaced, or cleared when there are none to be had.
-    const ratings = await lookupRatings(metadata.imdbId, c);
+    // Replaced by a fresh answer. Without one, the stored ratings stay if they belong to the same
+    // IMDb title (read again: the lookup took time) and are cleared otherwise.
+    let ratings = await lookupRatings(metadata.imdbId, c);
+    if (ratings === null) {
+      const current = getItem(db, id);
+      ratings = current && current.imdbId === metadata.imdbId
+        ? { imdbRating: current.imdbRating, rtScore: current.rtScore, ratingsAt: current.ratingsAt }
+        : NO_RATINGS;
+    }
     const item = updateItem(db, id, { ...metadata, ...ratings });
     if (!item) throw new NotFoundError();
     return c.json({ item });

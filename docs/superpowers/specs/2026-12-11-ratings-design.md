@@ -66,7 +66,12 @@ kept by Undo of a delete. A title without an IMDb id never gets them.
 - **Adding or re-matching a title** that has an IMDb id: one lookup, at most 4 seconds.
   The ratings are stored with the title. A lookup that fails or times out never fails the
   add: the fields stay null and the background pass picks the title up.
-  A re-match to a title without an IMDb id clears all three fields.
+  A re-match to a title without an IMDb id clears all three fields. (As built: a re-match whose
+  lookup fails keeps the stored ratings and `ratingsAt` when the IMDb id is the same as the
+  stored one, and clears them when it changed.)
+  After OMDb refuses an add-time lookup (key rejected, daily limit), adds and re-matches skip
+  OMDb for an hour, and after 3 failures or timeouts in a row for 5 minutes (an answer resets
+  the count); skipped titles keep null ratings for the pass, with one log line when a pause starts.
 - **A background pass**, for titles with an IMDb id whose `ratingsAt` is null or older than
   30 days, never-asked first, then oldest first. It runs after the server starts listening,
   after a successful import, and once every 24 hours while the server runs. Rules, the same
@@ -93,7 +98,8 @@ kept by Undo of a delete. A title without an IMDb id never gets them.
   TMDB's score, as now. One number, no label.
 - **Detail sheet:** the facts line keeps type, runtime or seasons, and no longer carries the
   star. Under it, a row of labelled ratings, only those that exist, in this order:
-  `IMDb 8.7`, `Rotten Tomatoes 83%`, `TMDB 8.2`. Text labels, no logos. Each has an
+  `IMDb ★ 8.7`, `Rotten Tomatoes 83%`, `TMDB ★ 8.2` (a gold star before the two 0–10 scores).
+  Text labels, no logos. Each has an
   accessible name ("IMDb rating 8.7 out of 10", "Rotten Tomatoes 83 percent", …); numbers
   use a decimal comma in Polish.
 - **Menu → About:** one more credit line, shown when OMDb is configured: ratings from IMDb
