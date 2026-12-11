@@ -6,6 +6,8 @@ Approved by the owner on 2026-12-11. An addition to
 ## What the owner asked for
 
 Show the IMDb rating and the Rotten Tomatoes score, not only TMDB's own user score.
+Later the same day (0.4.0): every rating on the Browse card, each with a small mark for its
+source, and a link from the detail sheet to the title's Rotten Tomatoes page.
 
 Not included: Metacritic, vote counts, sorting or filtering by rating, ratings in the
 sample starter list.
@@ -20,11 +22,13 @@ sample starter list.
 
 ## The OMDb API (checked against the live service)
 
-`GET https://www.omdbapi.com/?i=<imdb id>&apikey=<key>` answers JSON:
+`GET https://www.omdbapi.com/?i=<imdb id>&tomatoes=true&apikey=<key>` answers JSON:
 
 - found: `"imdbRating": "8.7"` (or `"N/A"`), and
   `"Ratings": [{ "Source": "Rotten Tomatoes", "Value": "83%" }, …]`; series usually have
-  no Rotten Tomatoes entry;
+  no Rotten Tomatoes entry. `tomatoes=true` adds `"tomatoURL"`, the title's Rotten Tomatoes
+  page (e.g. `"https://www.rottentomatoes.com/m/matrix/"`), or `"N/A"` for most series and for
+  films Rotten Tomatoes lacks; the rest of the answer is the same, and it is still one request;
 - malformed or overlong id: HTTP 200 with `{ "Response": "False", "Error": "Incorrect IMDb ID." }`;
 - well-formed id OMDb does not have (e.g. `tt9999998`): HTTP 200 with
   `{ "Response": "False", "Error": "Error getting data." }`; the server treats every HTTP 200 with
@@ -46,17 +50,28 @@ as before. People often paste the whole example address from OMDb's activation e
 
 ## Data
 
-Three new item fields:
+Four new item fields:
 
 ```
 imdbRating: number|null   0–10, one decimal
 rtScore:    number|null   whole number 0–100 (Rotten Tomatoes critics score)
+rtUrl:      string|null   the title's Rotten Tomatoes page (OMDb's tomatoURL)
 ratingsAt:  string|null   ISO timestamp of the last answered OMDb lookup; null = never asked
 ```
 
+`rtUrl` is kept only as an `https:` address on `www.rottentomatoes.com` or
+`rottentomatoes.com`, without a user name, password or port, at most 300 characters
+(`cleanRtUrl` in `server/items.js`); anything else (`"N/A"`, another host, `http:`,
+`javascript:`) is null, from OMDb as from an imported backup, so neither can plant an
+arbitrary link. The browser checks it again before using it as a link.
+
 Database: nullable columns `"imdb_rating" REAL`, `"rt_score" INTEGER`, `"ratings_at" TEXT`,
-added by the second migration step (schema version 2 → 3). The existing pre-migration copy
-(`filmder.db.before-v3`) covers the live database.
+added by the second migration step (schema version 2 → 3; pre-migration copy
+`filmder.db.before-v3`), and `"rt_url" TEXT`, added by the third (3 → 4, version 0.4.0;
+copy `filmder.db.before-v4`). The third step also sets `ratings_at` to null on every row:
+titles looked up before the address was asked for would otherwise wait up to 30 days for it,
+so the next ratings pass asks OMDb again for every title with an IMDb id and fills the
+addresses in. The stored scores stay meanwhile, so nothing disappears from the screen.
 
 The owner cannot edit them. They are carried by export and import (optional there) and
 kept by Undo of a delete. A title without an IMDb id never gets them.
@@ -66,9 +81,9 @@ kept by Undo of a delete. A title without an IMDb id never gets them.
 - **Adding or re-matching a title** that has an IMDb id: one lookup, at most 4 seconds.
   The ratings are stored with the title. A lookup that fails or times out never fails the
   add: the fields stay null and the background pass picks the title up.
-  A re-match to a title without an IMDb id clears all three fields. (As built: a re-match whose
-  lookup fails keeps the stored ratings and `ratingsAt` when the IMDb id is the same as the
-  stored one, and clears them when it changed.)
+  A re-match to a title without an IMDb id clears all four fields. (As built: a re-match whose
+  lookup fails keeps the stored ratings, `rtUrl` and `ratingsAt` when the IMDb id is the same
+  as the stored one, and clears them when it changed.)
   After OMDb refuses an add-time lookup (key rejected, daily limit), adds and re-matches skip
   OMDb for an hour, and after 3 failures or timeouts in a row for 5 minutes (an answer resets
   the count); skipped titles keep null ratings for the pass, with one log line when a pause starts.
@@ -78,9 +93,10 @@ kept by Undo of a delete. A title without an IMDb id never gets them.
   as the cast fill-in's where they overlap:
   - one title at a time, 250 ms apart; one pass at a time (a request during a pass runs one
     more afterwards);
-  - it writes only the three fields, does not change `updatedAt`, and only if the title
+  - it writes only the four fields, does not change `updatedAt`, and only if the title
     still exists with the same IMDb id;
-  - an answered lookup stores what it found (either value may be null) and `ratingsAt`;
+  - an answered lookup stores what it found (any value may be null) and `ratingsAt`; an
+    answer without an address stores null, so an address OMDb no longer gives does not linger;
   - OMDb has no such title ("Incorrect IMDb ID.", "Error getting data." or any other HTTP 200
     `"Response": "False"` that is not about the key or the limit): store nulls and `ratingsAt`,
     so it is not asked again for 30 days (the same on add and re-match);
@@ -91,6 +107,11 @@ kept by Undo of a delete. A title without an IMDb id never gets them.
   - timers never keep the process alive; it never delays startup or a request and never
     crashes the server.
 - Browsing never calls OMDb.
+- **The first start after updating to 0.4.0** asks OMDb once more for every title with an
+  IMDb id (the third migration step makes them all due, see Data). The pass runs at its usual
+  pace, one title at a time; a list longer than the free key's 1,000
+  requests a day stops at the limit and carries on with the next day's pass. Until a title is
+  asked again it keeps its scores and has no address, so its link is a search.
 
 ## What people see
 
@@ -109,6 +130,13 @@ kept by Undo of a delete. A title without an IMDb id never gets them.
   Text labels, no logos. On the card and in the sheet each has an
   accessible name ("IMDb rating 8.7 out of 10", "Rotten Tomatoes 83 percent", …); numbers
   use a decimal comma in Polish.
+- **Detail sheet, links:** "Rotten Tomatoes" after TMDB and IMDb, in the same style (opens in
+  a new tab). It goes to the title's page when `rtUrl` is known and passes the browser's own
+  check (the rule under Data), otherwise to a Rotten Tomatoes search for the title
+  (`https://www.rottentomatoes.com/search?search=<title>`). The search uses the stored title,
+  which for a TMDB match is TMDB's English title, the one an English-language site lists; the
+  original title may be in another language or script. Same label either way; every title
+  with a title has the link.
 - **Menu → About:** one more credit line, shown when OMDb is configured: ratings from IMDb
   and Rotten Tomatoes via the OMDb API.
 
@@ -119,4 +147,4 @@ minute of the first start.
 
 ## Version
 
-`0.3.0`.
+`0.3.0` (the ratings, schema 3); `0.4.0` (the Rotten Tomatoes address and link, schema 4).

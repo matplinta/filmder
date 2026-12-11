@@ -112,7 +112,7 @@ arrow keys work.
 │ │                          │ │
 │ └──────────────────────────┘ │
 │ Past Lives            (2023) │
-│ Film · 1h 46m · ★ 7.7        │
+│ Film · 1h 46m ▣7.8 ●96% ▣7.7 │
 │ Drama · Romance              │
 │ #date night                  │
 │ Two childhood friends meet   │
@@ -124,15 +124,20 @@ arrow keys work.
 ```
 
 - **Card content:** poster, title, year, type (film/series), runtime for
-  films or season count for series, TMDB rating, genres, the owner's tags, and
+  films or season count for series, the ratings on the same line (IMDb, Rotten
+  Tomatoes and TMDB, each a small mark for its source and the score, only those
+  the title has; ▣ ● ▣ in the sketch; see `2026-12-11-ratings-design.md`; before
+  0.3.0 the TMDB rating alone), genres, the owner's tags, and
   a description: the TMDB overview in the interface language (the other
   language when that one is missing), or the owner's own one-liner only when
   there is no overview at all, shortened to a few lines. The owner's note (why
   it is on the list) and one-liner are shown in the detail sheet, not on the
   card.
 - **Tap the card or ⓘ:** a detail sheet with the full overview, director or
-  creator, top cast, where to watch, and links out to the title's TMDB and
-  IMDb pages.
+  creator, top cast, where to watch, and links out to the title's TMDB, IMDb
+  and Rotten Tomatoes pages (Rotten Tomatoes: the title's page when OMDb gave
+  its address, otherwise a search for the title; since 0.4.0, see
+  `2026-12-11-ratings-design.md`).
 - **Where to watch:** the detail sheet lists the streaming services that carry
   the title in the configured country (`WATCH_REGION`, Poland by default;
   subscription services first, then rent/buy), with the
@@ -270,13 +275,15 @@ One table of titles. Fields:
 | added_at, updated_at | |
 | imdb_rating, rt_score | IMDb rating (0–10, one decimal) and Rotten Tomatoes critics score (0–100) from OMDb; empty when unknown or without an IMDb id |
 | ratings_at | when OMDb last answered for the title; empty means never asked |
+| rt_url | the title's Rotten Tomatoes page from OMDb (https on rottentomatoes.com only); empty when unknown |
 
 Everything TMDB-derived is fetched once, when the title is added or re-matched,
 and stored as text. Browsing never calls TMDB. (Since 0.2.0 one exception: a
 one-time background fill-in of `cast_info` for older titles, described in
 `2026-12-11-cast-portraits-design.md`.) The IMDb and Rotten Tomatoes ratings (0.3.0, optional
 `OMDB_API_KEY`) come from OMDb on add and re-match and from a background pass that refreshes them
-after 30 days; see `2026-12-11-ratings-design.md`.
+after 30 days, and since 0.4.0 the Rotten Tomatoes page address with them; see
+`2026-12-11-ratings-design.md`.
 
 ### Server interface
 
