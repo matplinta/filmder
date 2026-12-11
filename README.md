@@ -6,7 +6,7 @@ date: add films and series from TMDB one at a time or by pasting a whole list, m
 watched, keep notes and tags, jump to Radarr or Sonarr to fetch one. There is one shared
 pile for every device in the house, no accounts and no login; it runs on your home network
 over plain HTTP. It is one Node.js process with one SQLite file and two runtime
-dependencies, and on a small Alpine Linux container it uses about 75 MB of memory and
+dependencies, and on a minimal Alpine Linux system it uses about 75 MB of memory and
 about 90 MB of disk.
 
 ## Screenshots
@@ -103,38 +103,33 @@ so; point it at the right file with `PACKAGE_ENV_FILE`, e.g.
 
 ## Running it at home
 
-Filmder is made for a small Alpine Linux container (LXC) on Proxmox, installed from a
-development machine over SSH. The addresses below are examples: `192.168.1.50` stands for
-your container's address, `filmder.lan` for the name you give it, and `192.168.1.20` for
-the machine that runs Radarr and Sonarr. Any Alpine 3.23 machine or VM you can reach as
-root over SSH will do as well.
+Filmder needs Node.js 24 or newer and nothing else, so it runs on anything that can keep
+one small process alive: a spare mini PC, a single-board computer, a virtual machine, a
+container, a NAS. One CPU core, 256 MB of memory and 1 GB of disk are plenty. There are two
+ways to install it:
 
-- [Creating the container](#creating-the-container)
+- **On Alpine Linux, with the included installer.** One command from your development
+  machine installs or updates Filmder as a system service over SSH. This is the tested
+  path, and the sections below describe it.
+- **On any other system, by hand.** See [Other systems](#other-systems).
+
+The addresses below are examples: `192.168.1.50` stands for your server's address,
+`filmder.lan` for the name you give it, and `192.168.1.20` for the machine that runs
+Radarr and Sonarr.
+
+- [Preparing the server](#preparing-the-server)
 - [First install](#first-install) · [Updating](#updating) · [Backup](#backup)
-- [Service and logs](#service-and-logs) · [Settings](#settings) · [Troubleshooting](#troubleshooting)
+- [Service and logs](#service-and-logs) · [Other systems](#other-systems)
+- [Settings](#settings) · [Troubleshooting](#troubleshooting)
 
-### Creating the container
+### Preparing the server
 
-Once only. In Proxmox, create an LXC from the **Alpine 3.23** template
-(`pveam update`, then download `alpine-3.23-default_…_amd64.tar.xz` under the storage's
-*CT Templates*):
+Once only. Set up a machine with **Alpine Linux 3.23**; it can be physical, virtual or a
+container, whatever your home setup offers. Give it a fixed address on your home network
+(for example `192.168.1.50`) and make sure it starts again after a power cut or a reboot
+of its host.
 
-- Unprivileged container: yes
-- Hostname `filmder`, 1 core, 256 MB memory, 0 swap is fine, 1 GB disk
-- Network: a static address on your home network, e.g. `192.168.1.50/24`, with your gateway
-- Start at boot: yes
-
-The same from the Proxmox shell (pick a free container id for `<ctid>`; adjust the template
-file name, storage, address and gateway):
-
-```sh
-pct create <ctid> local:vztmpl/alpine-3.23-default_<date>_amd64.tar.xz \
-  --hostname filmder --unprivileged 1 --cores 1 --memory 256 --swap 0 \
-  --rootfs local-lvm:1 --net0 name=eth0,bridge=vmbr0,ip=192.168.1.50/24,gw=192.168.1.1 \
-  --onboot 1 --start 1
-```
-
-Inside the container (`pct enter <ctid>`), allow SSH with a key, which the deploy command uses:
+On the server, as root, allow SSH with a key, which the deploy command uses:
 
 ```sh
 apk add openssh
@@ -143,8 +138,8 @@ mkdir -p /root/.ssh && chmod 700 /root/.ssh
 echo '<your public key>' >> /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
 ```
 
-Optionally give it a name: a local DNS record (in your router, Pi-hole or similar) such as
-`filmder.lan` → `192.168.1.50`. Otherwise open it by its address.
+Optionally give it a name: a local DNS record (in your router or your own DNS server) such
+as `filmder.lan` → `192.168.1.50`. Otherwise open it by its address.
 
 Nothing else is needed: the install script adds Alpine's `nodejs` (Node 24 on 3.23) and
 `logrotate` packages if they are missing, and stops with a clear message if this Node
@@ -158,7 +153,7 @@ From the project folder on your development machine:
 npm run deploy -- root@192.168.1.50
 ```
 
-If the container needs a key other than your default one, give it in `DEPLOY_SSH_OPTS`:
+If the server needs a key other than your default one, give it in `DEPLOY_SSH_OPTS`:
 
 ```sh
 DEPLOY_SSH_OPTS="-i ~/.ssh/id_ed25519_filmder" npm run deploy -- root@192.168.1.50
@@ -170,7 +165,7 @@ $env:DEPLOY_SSH_OPTS = '-i ~/.ssh/id_ed25519_filmder'
 npm run deploy -- root@192.168.1.50
 ```
 
-This builds the archive, copies it to `/tmp` on the container, unpacks it, runs
+This builds the archive, copies it to `/tmp` on the server, unpacks it, runs
 `deploy/install.sh` there, removes the temporary files and prints the service status.
 Only the archive is copied; your `.env` stays on your machine. `DEPLOY_SSH_OPTS` is split on
 spaces and passed to both `ssh` and `scp`, so give a non-standard SSH port as
@@ -179,7 +174,7 @@ command prints the `ssh … true` line to run to see why (wrong key, host or por
 
 On the first install the script creates `/etc/filmder.env` with an empty TMDB key and
 says so. Put the key in (and the Radarr and Sonarr addresses, if you use them), on the
-container:
+server:
 
 ```sh
 vi /etc/filmder.env          # TMDB_API_KEY=<your key>
@@ -212,11 +207,11 @@ ssh root@192.168.1.50
 ```
 
 Replace `<version>` with the version in `package.json` (the file name `npm run package`
-printed, e.g. `filmder-0.2.0.tgz`). Add `-i <key file>` to `scp` and `ssh` if the container
+printed, e.g. `filmder-0.2.0.tgz`). Add `-i <key file>` to `scp` and `ssh` if the server
 does not accept your default key, as with `DEPLOY_SSH_OPTS` above.
 
 ```sh
-# on the container, as root
+# on the server, as root
 cd /root
 rm -rf filmder && tar -xzf filmder-<version>.tgz
 sh filmder/deploy/install.sh
@@ -273,7 +268,8 @@ list of a hundred or two); the log then has one line such as
   nothing. It is what to put back after rolling the app back (see
   [Troubleshooting](#troubleshooting)); delete it once the new version has proved itself.
 
-Proxmox backups of the container (vzdump) cover everything as well.
+A snapshot or backup of the whole machine, if your setup makes them, covers everything as
+well.
 
 ### Service and logs
 
@@ -290,7 +286,7 @@ The service runs `/usr/bin/node /opt/filmder/server/index.js` as the unprivilege
 `filmder` under OpenRC's `supervise-daemon`, which starts it again if it dies (it gives
 up after 5 crashes within a minute, and the status then shows `crashed`). It starts at
 boot. Port 80 is allowed through the capability `cap_net_bind_service`, given only to
-this process by the service script; nothing else in the container changes.
+this process by the service script; nothing else on the system changes.
 
 `/var/log/filmder.log` is rotated by `logrotate` (daily cron job) once it passes 1 MB;
 three compressed old copies are kept, so it stays a few MB at most.
@@ -304,8 +300,51 @@ three compressed old copies are kept, so it stays a few MB at most.
 | `/etc/logrotate.d/filmder` | log rotation for the app's log |
 | `/var/log/filmder.log` | the app's log |
 
-Measured after a first install: the whole container uses about 90 MB of disk
+Measured after a first install on a minimal Alpine system: the whole system uses about
+90 MB of disk
 (the app itself 2.5 MB, Node.js about 62 MB), and the running app about 75 MB of memory.
+
+### Other systems
+
+The installer is written for Alpine Linux (its package manager and its OpenRC services).
+On any other system with Node.js 24 or newer, run the same archive by hand. Nothing in it
+is compiled, so one archive runs on any operating system and processor that Node.js 24
+supports. These steps are a guide: adapt the paths and the service setup to your system.
+
+1. On your development machine, build the archive: `npm run package` creates
+   `filmder-<version>.tgz` with the server, the built front end and the production
+   dependencies.
+2. Copy it to the server and unpack it where the app should live; it unpacks into a folder
+   named `filmder`:
+
+   ```sh
+   tar -xzf filmder-<version>.tgz
+   ```
+3. Start it with the [settings](#settings) as environment variables, as a user without
+   administrator rights:
+
+   ```sh
+   cd filmder
+   PORT=8080 DATA_DIR=/var/lib/filmder TMDB_API_KEY=<your key> node server/index.js
+   ```
+
+   `DATA_DIR` is the folder for the database file `filmder.db`. The user running Filmder
+   must be able to write there, and it should be outside the unpacked folder so that an
+   update does not remove it. On Linux, ports below 1024 (such as 80) need extra rights;
+   8080 works everywhere.
+4. Open `http://<server address>:8080`.
+5. To keep it running and start it at boot, hand that same command and those variables to
+   your system's service manager (a systemd unit, a launchd job, a Windows service, a
+   container's restart policy).
+
+To update, stop Filmder, replace the unpacked folder with the one from the new archive and
+start it again. The database stays where `DATA_DIR` points; when a new version changes its
+format, the app updates it on first start after saving a copy next to it (see
+[Backup](#backup)).
+
+The sections on backup, settings and troubleshooting apply here too, with your own paths
+and your service manager's commands in place of `/var/lib/filmder`, `/etc/filmder.env`
+and `rc-service`.
 
 ### Settings
 
@@ -365,9 +404,9 @@ service script reads it as a shell file.
   `rc-service filmder restart`. The log has a line for each refused request.
 - "TMDB isn’t responding right now": `/var/log/filmder.log` has a line for each failure, such as
   `GET /api/tmdb/search: TMDB could not be reached (TimeoutError)` or `TMDB answered with
-  HTTP 503`. Check that the container can resolve and reach the internet
+  HTTP 503`. Check that the server can resolve and reach the internet
   (`nslookup api.themoviedb.org`; `wget -q --spider https://api.themoviedb.org; echo $?`
-  prints 0 when it is reachable). A DNS blocker (such as Pi-hole) that blocks
+  prints 0 when it is reachable). A DNS-level ad blocker that blocks
   `themoviedb.org` or `image.tmdb.org` breaks searching or posters.
 
 **After a rollback** (the log says "… was written by a newer version of Filmder (schema
