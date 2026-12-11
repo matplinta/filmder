@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
-import { loadConfig } from '../config.js';
+import { loadConfig, readEnvFileKeys } from '../config.js';
 
 test('defaults', () => {
   const c = loadConfig({});
@@ -67,6 +67,31 @@ test('an OMDb address without an apikey value leaves OMDb unconfigured, with a w
   assert.equal(c.warnings.length, 1);
   assert.match(c.warnings[0], /OMDB_API_KEY/);
   assert.doesNotMatch(c.warnings[0], /tt3896198/);
+});
+
+test('an address without a usable apikey is never taken for the key', () => {
+  for (const value of ['https://www.omdbapi.com/?i=tt3896198', 'http://www.omdbapi.com/', 'www.omdbapi.com/?i=tt1', 'omdbapi.com?key=abcd1234']) {
+    const c = loadConfig({ OMDB_API_KEY: value });
+    assert.equal(c.omdbApiKey, null, value);
+    assert.equal(c.warnings.length, 1, value);
+    assert.match(c.warnings[0], /OMDB_API_KEY looks like an address without an apikey value/);
+    assert.equal(c.warnings[0].includes(value), false);
+  }
+});
+
+test('readEnvFileKeys finds both keys in a .env written by hand (used by npm run package)', () => {
+  const text = [
+    '# Filmder settings',
+    'TMDB_API_KEY = tmdb-fake-123   # from themoviedb.org',
+    '',
+    'OMDB_API_KEY = "http://www.omdbapi.com/?i=tt3896198&apikey=omdbfake"  # pasted from the e-mail',
+    "RADARR_URL='http://192.168.1.20:7878'",
+    'PORT=8080',
+  ].join('\r\n');
+  assert.deepEqual(readEnvFileKeys(text), { tmdbApiKey: 'tmdb-fake-123', omdbApiKey: 'omdbfake' });
+  assert.deepEqual(readEnvFileKeys("TMDB_API_KEY='a b'\nOMDB_API_KEY=plainkey\n"), { tmdbApiKey: 'a b', omdbApiKey: 'plainkey' });
+  assert.deepEqual(readEnvFileKeys('OMDB_API_KEY=k1\n'), { tmdbApiKey: null, omdbApiKey: 'k1' });
+  assert.deepEqual(readEnvFileKeys('# nothing here\r\nPORT=80\r\n'), { tmdbApiKey: null, omdbApiKey: null });
 });
 
 test('the build stamp is read from build.json when there is one', async () => {

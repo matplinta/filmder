@@ -14,8 +14,7 @@ import { execSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseEnv } from 'node:util';
-import { loadConfig } from '../server/config.js';
+import { readEnvFileKeys } from '../server/config.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const BUILD_DIR = join(ROOT, 'build');
@@ -108,7 +107,7 @@ const hint = ' (set PACKAGE_ENV_FILE to the .env that holds the keys to run it).
 if (!existsSync(envFile)) {
   console.log(`Skipped the key check: no ${envFile}${hint}`);
 } else {
-  const settings = loadConfig(parseEnv(readFileSync(envFile, 'utf8')));
+  const settings = readEnvFileKeys(readFileSync(envFile, 'utf8'));
   const keys = [
     { label: 'TMDB', name: 'TMDB_API_KEY', value: settings.tmdbApiKey },
     { label: 'OMDb', name: 'OMDB_API_KEY', value: settings.omdbApiKey },

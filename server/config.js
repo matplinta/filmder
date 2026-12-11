@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { parseEnv } from 'node:util';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const { version } = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
@@ -33,11 +34,14 @@ function port(value, warnings) {
 /**
  * The OMDb key. People often paste the whole example address from OMDb's activation e-mail
  * (`http://www.omdbapi.com/?i=tt3896198&apikey=<key>`): a value holding `apikey=` gives that
- * parameter's value. The warning never shows the value.
+ * parameter's value. Any other value that looks like an address (`://` or `?`) is never taken
+ * for the key. The warning never shows the value.
  */
 function omdbKey(value, warnings) {
   const raw = setting(value);
-  if (raw === null || !/apikey=/i.test(raw)) return raw;
+  if (raw === null) return null;
+  const looksLikeAddress = /apikey=|:\/\/|\?/i.test(raw);
+  if (!looksLikeAddress) return raw;
   const match = /(?:^|[?&])apikey=([^&#\s]*)/i.exec(raw);
   let key = null;
   try {
@@ -47,6 +51,16 @@ function omdbKey(value, warnings) {
   }
   if (key === null) warnings.push('OMDB_API_KEY looks like an address without an apikey value; OMDb is not configured');
   return key;
+}
+
+/**
+ * The TMDB and OMDb keys in the text of a .env file, read as the server reads them (for the
+ * archive check in scripts/package.mjs): `KEY = value`, quotes, `# comments`, CRLF all work.
+ * @returns {{ tmdbApiKey: string|null, omdbApiKey: string|null }}
+ */
+export function readEnvFileKeys(text) {
+  const env = parseEnv(String(text).replace(/\r\n?/g, '\n'));
+  return { tmdbApiKey: setting(env.TMDB_API_KEY), omdbApiKey: omdbKey(env.OMDB_API_KEY, []) };
 }
 
 /** `{ commit, builtAt }` from the build stamp, or null when there is none (or it is unreadable). */
