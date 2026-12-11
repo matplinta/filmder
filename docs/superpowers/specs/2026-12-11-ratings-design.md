@@ -94,12 +94,19 @@ kept by Undo of a delete. A title without an IMDb id never gets them.
 
 ## What people see
 
-- **Card (Browse):** the gold star shows the IMDb rating when the title has one, otherwise
-  TMDB's score, as now. One number, no label.
+- **Card (Browse):** every rating the title has, in the same order as the detail sheet (IMDb,
+  Rotten Tomatoes, TMDB), at the end of the facts line: a small mark standing for the source
+  and the score next to it (`8.7`, `83%`, `8.2`), no names and no star. The marks are the
+  app's own small drawings, not the sources' logo files: a yellow IMDb badge, a red tomato, a
+  navy TMDB badge with green-to-blue lettering. A title with none shows nothing there. When
+  the line cannot hold the facts and the ratings (very large text, a narrow screen), the
+  ratings move to the next line together; they are never cut, and the facts are never
+  shortened to make room. (As first built, the card showed one gold star with the IMDb
+  rating, or TMDB's score without one; changed at the owner's request on 2026-12-11.)
 - **Detail sheet:** the facts line keeps type, runtime or seasons, and no longer carries the
   star. Under it, a row of labelled ratings, only those that exist, in this order:
   `IMDb ★ 8.7`, `Rotten Tomatoes 83%`, `TMDB ★ 8.2` (a gold star before the two 0–10 scores).
-  Text labels, no logos. Each has an
+  Text labels, no logos. On the card and in the sheet each has an
   accessible name ("IMDb rating 8.7 out of 10", "Rotten Tomatoes 83 percent", …); numbers
   use a decimal comma in Polish.
 - **Menu → About:** one more credit line, shown when OMDb is configured: ratings from IMDb
