@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeTags, cleanText, cleanCastInfo, validateItem, ValidationError } from '../items.js';
+import { normalizeTags, cleanText, cleanCastInfo, cleanRatings, validateItem, ValidationError } from '../items.js';
 
 test('normalizeTags', () => {
   assert.deepEqual(normalizeTags([' Mind-bending ', 'mind-bending', '', 'pętla czasowa']), ['Mind-bending', 'pętla czasowa']);
@@ -65,6 +65,21 @@ test('validateItem: imdbRating 0–10 with one decimal, rtScore a whole 0–100,
   for (const value of ['yesterday', '', 5, null]) {
     assert.equal(validateItem({ ...base, ratingsAt: value }).ratingsAt, null, JSON.stringify(value));
   }
+});
+
+test('a ratingsAt later than now is clamped to now, so it cannot hold off refreshes', () => {
+  const now = Date.parse('2026-12-11T10:00:00.000Z');
+  const clean = (ratingsAt) => cleanRatings({ imdbId: 'tt1', imdbRating: 7, ratingsAt }, { now }).ratingsAt;
+  assert.equal(clean('2027-06-01T00:00:00Z'), '2026-12-11T10:00:00.000Z');
+  assert.equal(clean('2026-12-11T10:00:00.001Z'), '2026-12-11T10:00:00.000Z');
+  assert.equal(clean('2026-12-11T10:00:00.000Z'), '2026-12-11T10:00:00.000Z');
+  assert.equal(clean('2026-12-01T00:00:00Z'), '2026-12-01T00:00:00.000Z');
+
+  // validateItem (restore, import, seed) uses the real clock.
+  const before = Date.now();
+  const item = validateItem({ title: 'X', mediaType: 'movie', imdbId: 'tt1', ratingsAt: '2999-01-01T00:00:00Z' });
+  const at = Date.parse(item.ratingsAt);
+  assert.ok(at >= before && at <= Date.now(), item.ratingsAt);
 });
 
 test('validateItem: a title without an IMDb id never has ratings', () => {

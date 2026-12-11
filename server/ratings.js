@@ -48,10 +48,12 @@ function summaryLine(s, reason) {
 export function createRatingsPass({ db, omdb, log = (line) => console.log(line), delayMs, sleep, now = Date.now }) {
   /** Titles asked before this are due; set when a pass starts (passes never overlap). */
   let cutoff = null;
-  const stamp = () => new Date(now()).toISOString();
-  const write = (id, imdbId, values) => setRatings(db, id, {
-    imdbId, ...cleanRatings({ imdbId, ...values, ratingsAt: stamp() }),
-  });
+  const write = (id, imdbId, values) => {
+    const at = now();
+    return setRatings(db, id, {
+      imdbId, ...cleanRatings({ imdbId, ...values, ratingsAt: new Date(at).toISOString() }, { now: at }),
+    });
+  };
 
   return createTitlePass({
     db,

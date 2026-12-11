@@ -123,16 +123,19 @@ function toTimestamp(input) {
 
 /**
  * The OMDb ratings of a title, cleaned: `imdbRating` 0–10 with one decimal, `rtScore` a whole
- * number 0–100, `ratingsAt` a timestamp; anything else is null, and all three are null when
- * `imdbId` is (a title without an IMDb id never has them).
+ * number 0–100, `ratingsAt` a timestamp no later than `now` (a later one, from a hand-edited
+ * backup or a clock that was ahead, would hold off refreshes until then); anything else is null,
+ * and all three are null when `imdbId` is (a title without an IMDb id never has them).
+ * @param {{ now?: number }} [options] the clock, in ms (the real one by default)
  * @returns {{ imdbRating: number|null, rtScore: number|null, ratingsAt: string|null }}
  */
-export function cleanRatings({ imdbId, imdbRating, rtScore, ratingsAt }) {
+export function cleanRatings({ imdbId, imdbRating, rtScore, ratingsAt }, { now = Date.now() } = {}) {
   if (cleanText(imdbId, 20) === null) return { imdbRating: null, rtScore: null, ratingsAt: null };
+  const at = toTimestamp(ratingsAt);
   return {
     imdbRating: toRating(imdbRating),
     rtScore: toInt(rtScore, INT_RANGES.rtScore),
-    ratingsAt: toTimestamp(ratingsAt),
+    ratingsAt: at !== null && Date.parse(at) > now ? new Date(now).toISOString() : at,
   };
 }
 
